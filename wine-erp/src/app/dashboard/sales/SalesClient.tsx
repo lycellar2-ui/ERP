@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, FileText, CheckCircle2, XCircle, Clock, Truck, ReceiptText, DollarSign, Eye, Loader2, X, AlertTriangle, TrendingUp, TrendingDown, Pencil, Copy, Download, Calendar, Printer, FileX2, RotateCcw, AlertCircle, CloudUpload, ShieldCheck, ExternalLink, BarChart3, SlidersHorizontal, Check, ChevronDown } from 'lucide-react'
+import { Plus, FileText, CheckCircle2, XCircle, Clock, Truck, ReceiptText, DollarSign, Eye, Loader2, X, AlertTriangle, TrendingUp, TrendingDown, Pencil, Copy, Download, Calendar, Printer, FileX2, RotateCcw, AlertCircle, CloudUpload, ShieldCheck, ExternalLink, BarChart3, SlidersHorizontal, Check, ChevronDown, ClipboardCheck } from 'lucide-react'
 import { Badge, Button, Card, Drawer, EmptyState, Field, FilterPanel, PageContainer, PageHeader, Pagination, SearchInput, Select, StatCard, StatGrid, StatusTabs, Table, TableMessageRow, TableSkeleton, TBody, Td, Th, THead, Tr, useConfirmDialog } from '@/components/ui'
 import { getStatusTone, type Tone } from '@/lib/ui/status'
 import { toast } from 'sonner'
@@ -17,6 +17,10 @@ import { createClient } from '@/lib/supabase'
 import { useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import type { CloneSOData } from './CreateSODrawer'
+const SettleConsignmentOrderModal = dynamic(() => import('../consignment/SettleConsignmentOrderModal').then(m => m.SettleConsignmentOrderModal), {
+    loading: () => null,
+    ssr: false,
+})
 const CreateSODrawer = dynamic(() => import('./CreateSODrawer').then(m => m.CreateSODrawer), {
     loading: () => null,
     ssr: false,
@@ -352,10 +356,12 @@ function SODetailDrawer({
     canApprove,
     canCreateInvoice,
     canToggleInvoiceExempt,
+    canSettleConsignment,
     onAcctApprove,
     onAcctReject,
     onApprove,
     onReject,
+    onOpenSettle,
     onReloadList
 }: { 
     soId: string; 
@@ -366,10 +372,12 @@ function SODetailDrawer({
     canApprove?: boolean;
     canCreateInvoice?: boolean;
     canToggleInvoiceExempt?: boolean;
+    canSettleConsignment?: boolean;
     onAcctApprove?: (id: string, legalEntityId?: string, soNo?: string) => void;
     onAcctReject?: (id: string) => void;
     onApprove?: (id: string) => void;
     onReject?: (id: string) => void;
+    onOpenSettle?: (soId: string) => void;
     onReloadList?: () => void;
 }) {
     const { locale, isEn, formatCurrency, formatDate } = useAppLocale()
@@ -1445,12 +1453,22 @@ function SODetailDrawer({
                                                     : 'Đơn ký gửi chỉ điều chuyển hàng sang Kho Ký Gửi của khách. Vui lòng vào phân hệ Ký Gửi để Tất Toán / Chốt Bán tạo Đơn bán từ kho ký gửi, sau đó xuất hóa đơn trên đơn bán đó.'}
                                             </p>
                                         </div>
-                                        <button
-                                            onClick={() => window.open('/dashboard/consignment', '_self')}
-                                            className="px-3 py-1.5 rounded-md text-xs font-bold bg-[#0E7490] hover:bg-[#155E75] text-white inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                                        >
-                                            <ExternalLink size={13} /> {isEn ? 'Go to Consignment' : 'Mở Phân Hệ Ký Gửi'}
-                                        </button>
+                                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                            {canSettleConsignment && ['DELIVERED', 'PARTIALLY_DELIVERED'].includes(detail.status) && onOpenSettle && (
+                                                <button
+                                                    onClick={() => onOpenSettle(detail.id)}
+                                                    className="px-3 py-1.5 rounded-md text-xs font-bold bg-[#15803D] hover:bg-[#166534] text-white inline-flex items-center gap-1.5 cursor-pointer"
+                                                >
+                                                    <ClipboardCheck size={13} /> {isEn ? 'Settle / Return' : 'Tất Toán / Hoàn Hàng'}
+                                                </button>
+                                            )}
+                                            <button
+                                                onClick={() => window.open('/dashboard/consignment', '_self')}
+                                                className="px-3 py-1.5 rounded-md text-xs font-bold bg-[#0E7490] hover:bg-[#155E75] text-white inline-flex items-center gap-1.5 cursor-pointer"
+                                            >
+                                                <ExternalLink size={13} /> {isEn ? 'Go to Consignment' : 'Mở Phân Hệ Ký Gửi'}
+                                            </button>
+                                        </div>
                                     </div>
                                 ) : detail.arInvoices.length === 0 ? (
                                     <div className="py-5 px-4 rounded-lg text-center" style={{ background: '#F8FAFC', border: '1px dashed #E2E8F0' }}>
@@ -2005,6 +2023,11 @@ function SalesOrderMobileCard({
                             {isEn ? 'Consignment' : 'Ký Gửi'}
                         </span>
                     )}
+                    {row.isConsignmentSettlement && (
+                        <span className="inline-block px-1.5 py-0.2 text-[9px] font-bold rounded bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
+                            {isEn ? 'CSG Billed' : 'Chốt Ký Gửi'}
+                        </span>
+                    )}
                     {row.invoiceNo ? (
                         <span 
                             className="text-[9px] px-1.5 py-0.2 rounded font-mono font-bold shrink-0"
@@ -2311,6 +2334,7 @@ export function SalesClient({ initialData, userId, userRoles, userPermissions = 
         return () => document.removeEventListener('mousedown', handleOutside)
     }, [exportMenuOpen])
     const [editId, setEditId] = useState<string | null>(null)
+    const [settleSoId, setSettleSoId] = useState<string | null>(null)
     const [legalEntities, setLegalEntities] = useState<LegalEntityRow[]>([])
     const [acctModalId, setAcctModalId] = useState<string | null>(null)
     const [acctEntityId, setAcctEntityId] = useState('')
@@ -3012,6 +3036,36 @@ export function SalesClient({ initialData, userId, userRoles, userPermissions = 
                                 className="w-full sm:w-64"
                             />
 
+                            {/* Quick Order Type Filter Pills (Commercial vs Consignment vs Tasting) */}
+                            <div className="inline-flex items-center rounded-md border border-lys-border-strong bg-white p-0.5 h-9" role="group" aria-label={isEn ? 'Order type filter' : 'Lọc loại đơn hàng'}>
+                                {[
+                                    { value: 'ALL', label: isEn ? 'All' : 'Tất cả' },
+                                    { value: 'STANDARD', label: isEn ? 'Commercial' : 'Thương Mại' },
+                                    { value: 'CONSIGNMENT', label: isEn ? 'Consignment' : 'Ký Gửi' },
+                                    { value: 'TASTING', label: 'Tasting' },
+                                ].map(opt => {
+                                    const active = orderTypeFilter === opt.value
+                                    return (
+                                        <button
+                                            key={opt.value}
+                                            type="button"
+                                            onClick={() => {
+                                                setOrderTypeFilter(opt.value)
+                                                setPage(1)
+                                                reload({ orderType: opt.value as any, page: 1 }, true)
+                                            }}
+                                            className={`px-2.5 py-1 text-xs font-bold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                                                active
+                                                    ? 'bg-[#0E7490] text-white'
+                                                    : 'text-slate-600 hover:bg-slate-100'
+                                            }`}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    )
+                                })}
+                            </div>
+
                             <div className="flex flex-wrap items-center gap-2 ml-auto">
                                 {/* Date Period Preset + custom range */}
                                 <div className="flex items-center gap-1.5 h-11 sm:h-9 px-2.5 bg-white border border-lys-border-strong rounded-md">
@@ -3216,6 +3270,11 @@ export function SalesClient({ initialData, userId, userRoles, userPermissions = 
                                                 {isEn ? 'CSG' : 'Ký Gửi'}
                                             </Badge>
                                         )}
+                                        {row.isConsignmentSettlement && (
+                                            <Badge tone="success" className="text-[10px] px-1.5 py-0 font-bold">
+                                                {isEn ? 'CSG Billed' : 'Chốt Ký Gửi'}
+                                            </Badge>
+                                        )}
                                         {row.orderType === 'TASTING' && (
                                             <Badge tone="warning" className="text-[10px] px-1.5 py-0 font-bold">
                                                 Tasting
@@ -3382,6 +3441,8 @@ export function SalesClient({ initialData, userId, userRoles, userPermissions = 
                     canApprove={isCEO || isSaleAdminOrMgr}
                     canCreateInvoice={canCreateInvoice}
                     canToggleInvoiceExempt={canToggleInvoiceExempt}
+                    canSettleConsignment={isCEO || isSaleAdminOrMgr || isAccountant || isAdmin}
+                    onOpenSettle={(id) => setSettleSoId(id)}
                     onReloadList={() => reload()}
                     onAcctApprove={(id, entityId, orderNo) => {
                         openAcctModal(id, entityId, orderNo)
@@ -3401,6 +3462,22 @@ export function SalesClient({ initialData, userId, userRoles, userPermissions = 
                         toast.promise(rejectSalesOrder(id).then(() => reload()), {
                             loading: 'Đang từ chối...', success: 'Đã từ chối đơn', error: 'Lỗi', finally: () => setActionLoading(null)
                         })
+                    }}
+                />
+            )}
+
+            {settleSoId && (
+                <SettleConsignmentOrderModal
+                    soId={settleSoId}
+                    isEn={isEn}
+                    formatCurrency={formatCurrency}
+                    onClose={() => setSettleSoId(null)}
+                    onSuccess={(res) => {
+                        setSettleSoId(null)
+                        reload()
+                        if (res.soId) {
+                            setDetailId(res.soId)
+                        }
                     }}
                 />
             )}

@@ -35,6 +35,7 @@ export interface SalesOrderRow {
     totalQtyOrdered?: number
     totalQtyShipped?: number
     orderType?: SOType
+    isConsignmentSettlement?: boolean
     proposalId?: string | null
     proposalNo?: string | null
     proposalTitle?: string | null
@@ -196,6 +197,7 @@ export async function getSalesOrders(filters: {
         const query = `
             SELECT so.id, so."soNo", so."totalAmount", so.channel, so.status, so."paymentTerm", so."orderDiscount", NULL as notes, so."createdAt", 
                    so."orderType", so."proposalId", p."proposalNo" as proposal_no, p.title as proposal_title,
+                   w.type as warehouse_type,
                    so."isInvoiceExempt", so."invoiceExemptReason", so."invoiceExemptBy", so."invoiceExemptAt",
                    c.name as customer_name, c.code as customer_code,
                    u.name as sales_rep_name,
@@ -210,6 +212,7 @@ export async function getSalesOrders(filters: {
             JOIN customers c ON c.id = so."customerId"
             JOIN users u ON u.id = so."salesRepId"
             JOIN legal_entities le ON le.id = so."legalEntityId"
+            LEFT JOIN warehouses w ON w.id = so."warehouseId"
             LEFT JOIN proposals p ON p.id = so."proposalId"
             ${whereClause}
             ORDER BY ${sortCol} ${validatedSortDir}, so."createdAt" DESC, so."id" DESC
@@ -279,6 +282,7 @@ export async function getSalesOrders(filters: {
                     totalQtyOrdered: totalOrdered,
                     totalQtyShipped: totalShipped,
                     orderType: (o.orderType as SOType) || 'STANDARD',
+                    isConsignmentSettlement: ((o.orderType as SOType) || 'STANDARD') === 'STANDARD' && o.warehouse_type === 'CONSIGNMENT',
                     proposalId: o.proposalId || null,
                     proposalNo: o.proposal_no || null,
                     proposalTitle: o.proposal_title || null,

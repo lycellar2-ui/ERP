@@ -718,6 +718,14 @@ Triển khai hoàn tất Phase 2 theo kế hoạch chuẩn hóa song ngữ toàn
 | **Tạo Hàng Loạt Đơn Nháp 0 VNĐ (`createBulkTradeVisitDraftSOs`)** | `src/app/dashboard/sales/actions.ts`, `ProposalsClient.tsx` | Từ Tờ trình Trade Visit đã duyệt, tạo hàng loạt đơn nháp (`orderType: 'TASTING'`, `unitPrice: 0`, `priceSource: 'TASTING_FREE'`, `paymentTerm: 'TASTING - Không thu tiền'`) cho toàn bộ khách hàng chưa có đơn SO hợp lệ (idempotent, tự động bỏ qua khách đã lên đơn). |
 | **Nạp Danh Mục Rượu Theo Từng Khách Hàng (`getProposalWithItemsForSO`)** | `src/app/dashboard/sales/actions.ts`, `CreateSODrawer.tsx` | Hỗ trợ tham số `targetCustomerId` để tự động phân giải và nạp đúng danh mục SKU + số lượng chai riêng của từng khách hàng trong Tờ trình `TRADE_VISIT`, đồng thời bảo toàn đơn giá 0 VNĐ khi `loadPrices` chạy hoặc khi đổi khách hàng trên `CreateSODrawer`. |
 
-*Last updated: 2026-11-19 19:20 | Wine ERP v12.53*
+#### Session 23 — Hợp Nhất & Phân Biệt Đơn Ký Gửi Trên Danh Sách Đơn Bán (`/dashboard/sales`) (01/12/2026)
+
+| Tính năng | File code | Ghi chú |
+|---|---|---|
+| **Thanh Lọc Nhanh Theo Loại Đơn (`Tất cả \| Thương Mại \| Ký Gửi \| Tasting`)** | `SalesClient.tsx` | Đưa bộ lọc loại đơn (`orderTypeFilter`) lên ngay thanh công cụ chính bên cạnh ô tìm kiếm, đồng bộ 2 chiều với bộ lọc nâng cao. |
+| **Nhận Diện Đơn Chốt Ký Gửi (`Chốt Ký Gửi` / `CSG Billed`)** | `sales/actions.ts`, `SalesClient.tsx` | `getSalesOrders` truy vấn thêm `warehouse_type`, tự động gắn `isConsignmentSettlement` và hiển thị badge xanh lá `Chốt Ký Gửi` cho đơn `STANDARD` xuất từ kho `CONSIGNMENT`. |
+| **Tất Toán Ký Gửi Trực Tiếp Trong Drawer Chi Tiết (`/dashboard/sales`)** | `SalesClient.tsx`, `SettleConsignmentOrderModal.tsx` | Khi mở ngăn chi tiết đơn `CONSIGNMENT` đã giao hàng (`DELIVERED` / `PARTIALLY_DELIVERED`), hiển thị nút `Tất Toán / Hoàn Hàng` mở thẳng `SettleConsignmentOrderModal`; sau khi tạo đơn bán mới tự động chuyển ngăn chi tiết sang đơn mới để Kế toán xuất hóa đơn VNPT. |
+
+*Last updated: 2026-12-01 | Wine ERP v12.60*
 
 
