@@ -1433,6 +1433,25 @@ function SODetailDrawer({
                                             </div>
                                         </div>
                                     </div>
+                                ) : (detail as any).orderType === 'CONSIGNMENT' ? (
+                                    <div className="p-3.5 rounded-md bg-cyan-50 border border-cyan-200 flex flex-wrap items-center justify-between gap-3">
+                                        <div className="space-y-0.5 text-xs text-cyan-950 max-w-md">
+                                            <div className="font-bold">
+                                                {isEn ? 'Consignment Order — Direct Invoicing Disabled' : 'Đơn Hàng Ký Gửi — Không Xuất Hóa Đơn Trực Tiếp'}
+                                            </div>
+                                            <p className="text-[11px] text-cyan-800">
+                                                {isEn
+                                                    ? 'Consignment orders only transfer stock to the customer consignment warehouse. Please settle consumed bottles in the Consignment module to generate a Standard Sales Order for VAT/VNPT invoicing.'
+                                                    : 'Đơn ký gửi chỉ điều chuyển hàng sang Kho Ký Gửi của khách. Vui lòng vào phân hệ Ký Gửi để Tất Toán / Chốt Bán tạo Đơn bán từ kho ký gửi, sau đó xuất hóa đơn trên đơn bán đó.'}
+                                            </p>
+                                        </div>
+                                        <button
+                                            onClick={() => window.open('/dashboard/consignment', '_self')}
+                                            className="px-3 py-1.5 rounded-md text-xs font-bold bg-[#0E7490] hover:bg-[#155E75] text-white inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                                        >
+                                            <ExternalLink size={13} /> {isEn ? 'Go to Consignment' : 'Mở Phân Hệ Ký Gửi'}
+                                        </button>
+                                    </div>
                                 ) : detail.arInvoices.length === 0 ? (
                                     <div className="py-5 px-4 rounded-lg text-center" style={{ background: '#F8FAFC', border: '1px dashed #E2E8F0' }}>
                                         <div className="w-9 h-9 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-700 flex items-center justify-center mx-auto mb-2">
@@ -2244,6 +2263,10 @@ export function SalesClient({ initialData, userId, userRoles, userPermissions = 
                 lines: []
             })
             setCreateOpen(true)
+        }
+        const openSoId = searchParams?.get('soId')
+        if (openSoId) {
+            setDetailId(openSoId)
         }
     }, [searchParams])
 

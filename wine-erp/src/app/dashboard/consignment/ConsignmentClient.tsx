@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import {
-    Package, Handshake, TrendingUp, CheckCircle2, Plus, X,
-    ChevronRight, FileText, MapPin, AlertTriangle, Printer,
+    Package, TrendingUp, CheckCircle2, Plus, X,
+    ChevronRight, FileText, AlertTriangle, Printer,
     ArrowRightLeft, ShoppingCart, Warehouse as WarehouseIcon, Building2,
-    Check
+    Check, RotateCcw, ClipboardCheck, ExternalLink
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -19,7 +19,8 @@ import PrintableConsignmentDispatch, { ConsignmentDispatchData } from './Printab
 import { CreateSODrawer } from '../sales/CreateSODrawer'
 import type {
     ConsignmentRow, ConsignmentStockRow, ConsignedStockMapRow,
-    ReplenishmentAlert, ConsignmentWarehouseRow, ConsignmentOrderRow
+    ReplenishmentAlert, ConsignmentWarehouseRow, ConsignmentOrderRow,
+    ConsignmentReturnDetail, ConsignmentSettlementOrderData
 } from './actions'
 import {
     getConsignmentAgreements, getConsignmentStats, createConsignmentAgreement,
@@ -30,7 +31,11 @@ import {
     getInternalWarehouses, getWarehouseStockForTransfer,
     createConsignmentTransfer, getConsignmentInventoryForCount,
     getConsignmentTransferPrintData, getConsignmentTransfers,
-    sellFromConsignmentWarehouse, getConsignmentOrders
+    sellFromConsignmentWarehouse, getConsignmentOrders,
+    createConsignmentReturn, getConsignmentReturnDetail,
+    confirmConsignmentReturnReceipt, cancelConsignmentReturn,
+    getConsignmentStockWithPrices, getConsignmentOrderForSettlement,
+    settleConsignmentOrder
 } from './actions'
 
 const STATUS_STYLE: Record<string, { color: string; bg: string }> = {
@@ -77,10 +82,21 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
     const [createCSGOrderOpen, setCreateCSGOrderOpen] = useState(false)
     const [createWHOpen, setCreateWHOpen] = useState(false)
     const [createTransferOpen, setCreateTransferOpen] = useState(false)
+    const [createReturnOpen, setCreateReturnOpen] = useState(false)
+    const [confirmReturnId, setConfirmReturnId] = useState<string | null>(null)
+    const [cancelReturnTarget, setCancelReturnTarget] = useState<{ id: string; transferNo: string } | null>(null)
+    const [cancelReturnReason, setCancelReturnReason] = useState('')
+    const [cancellingReturn, setCancellingReturn] = useState(false)
     const [createSaleOpen, setCreateSaleOpen] = useState(false)
+    const [settleOrderId, setSettleOrderId] = useState<string | null>(null)
     const [createAgreementOpen, setCreateAgreementOpen] = useState(false)
     const [selectedAgreement, setSelectedAgreement] = useState<ConsignmentRow | null>(null)
     const [preselectedWarehouseId, setPreselectedWarehouseId] = useState<string>('')
+    const [settlementBanner, setSettlementBanner] = useState<{
+        soId?: string
+        soNo?: string
+        returnTransferNo?: string
+    } | null>(null)
 
     // Print Data Modals
     const [printCountData, setPrintCountData] = useState<ConsignmentCountHeader | null>(null)
@@ -154,6 +170,26 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
         setPrintDispatchData(res.data)
     }
 
+    const handleConfirmCancelReturn = async () => {
+        if (!cancelReturnTarget) return
+        setCancellingReturn(true)
+        try {
+            const res = await cancelConsignmentReturn(cancelReturnTarget.id, cancelReturnReason)
+            if (!res.success) {
+                toast.error(res.error || 'Lỗi hủy lệnh hoàn hàng')
+            } else {
+                toast.success(i18n.transfersTab.toastReturnCancelled)
+                setCancelReturnTarget(null)
+                setCancelReturnReason('')
+                loadAll()
+            }
+        } catch (err: any) {
+            toast.error(err.message)
+        } finally {
+            setCancellingReturn(false)
+        }
+    }
+
     const filteredWarehouses = warehouses.filter(w =>
         w.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         w.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -177,6 +213,11 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                                 <ArrowRightLeft size={14} /> {i18n.header.createTransferBtn}
                             </Button>
                         )}
+                        {(canCreateConsignmentOrder || canManageWarehouseAndDispatch) && (
+                            <Button variant="secondary" size="sm" onClick={() => { setPreselectedWarehouseId(''); setCreateReturnOpen(true); }}>
+                                <RotateCcw size={14} /> {i18n.header.createReturnBtn}
+                            </Button>
+                        )}
                         {canSellFromConsignment && (
                             <Button variant="secondary" size="sm" onClick={() => { setPreselectedWarehouseId(''); setCreateSaleOpen(true); }}>
                                 <ShoppingCart size={14} /> {i18n.header.createSaleBtn}
@@ -190,6 +231,54 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                     </div>
                 }
             />
+
+            {/* Quick Action Banner after Sale / Settlement / Return */}
+            {settlementBanner && (
+                <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-xs text-emerald-950 space-y-0.5">
+                        <div className="font-bold">
+                            {isEn ? 'Consignment settlement completed' : 'Đã xử lý chốt bán / hoàn hàng ký gửi'}
+                        </div>
+                        <div className="text-[11px] text-emerald-800 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            {settlementBanner.soNo && (
+                                <span>
+                                    {isEn ? 'Sales Order created:' : 'Đơn bán hàng từ kho ký gửi:'} <strong className="font-mono">{settlementBanner.soNo}</strong>
+                                </span>
+                            )}
+                            {settlementBanner.returnTransferNo && (
+                                <span>
+                                    {isEn ? 'Return order created (pending warehouse count):' : 'Lệnh hoàn hàng (chờ thủ kho kiểm đếm):'} <strong className="font-mono">{settlementBanner.returnTransferNo}</strong>
+                                </span>
+                            )}
+                        </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {settlementBanner.soId && (
+                            <button
+                                onClick={() => window.open(`/dashboard/sales?soId=${settlementBanner.soId}`, '_blank')}
+                                className="px-3 py-1.5 rounded-md text-xs font-bold bg-[#0E7490] hover:bg-[#155E75] text-white flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <ExternalLink size={13} /> {isEn ? 'Open Sales Order to Issue Invoice' : 'Mở Đơn Bán Xuất Hóa Đơn VNPT'}
+                            </button>
+                        )}
+                        {settlementBanner.returnTransferNo && (
+                            <button
+                                onClick={() => handleOpenPrintDispatch(settlementBanner.returnTransferNo!)}
+                                className="px-3 py-1.5 rounded-md text-xs font-bold bg-white border border-amber-300 text-[#B45309] hover:bg-amber-50 flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <Printer size={13} /> {isEn ? 'Print Return Voucher' : 'In Phiếu Hoàn Hàng'}
+                            </button>
+                        )}
+                        <button
+                            onClick={() => setSettlementBanner(null)}
+                            className="p-1 rounded text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                            aria-label="Close"
+                        >
+                            <X size={15} />
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* Statistics Cards */}
             <StatGrid>
@@ -219,8 +308,8 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                 <div className="space-y-3">
                     <p className="text-xs text-lys-muted">
                         {isEn
-                            ? 'Full Consignment Orders with customer pricing, delivery info, VAT and A4 print identical to standard Sales Orders.'
-                            : 'Đơn Ký Gửi với đầy đủ thông tin khách hàng, địa chỉ giao nhận, đơn giá thỏa thuận, VAT và mẫu in A4 chuẩn như Đơn Bán Hàng.'}
+                            ? 'Consignment Orders (for dispatch) and Settlement Sales Orders (from consignment warehouse for VAT/VNPT invoicing).'
+                            : 'Đơn Ký Gửi (giao hàng ký gửi) và Đơn Chốt Bán từ Kho Ký Gửi (xuất hóa đơn VAT / VNPT cho phần hàng đã tiêu thụ).'}
                     </p>
 
                     <div className="hidden md:block">
@@ -247,6 +336,7 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                                 ) : (
                                     consignmentOrders.map(ord => {
                                         const isCSGOrder = ord.orderType === 'CONSIGNMENT'
+                                        const canSettleThisOrder = isCSGOrder && ['DELIVERED', 'PARTIALLY_DELIVERED'].includes(ord.status) && (canSellFromConsignment || canCreateConsignmentOrder)
                                         return (
                                             <Tr key={ord.id}>
                                                 <Td className="font-bold font-mono text-[#0891B2]">
@@ -267,6 +357,13 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                                                     }`}>
                                                         {isCSGOrder ? (isEn ? 'Consignment Order' : 'Đơn Xuất Ký Gửi') : (isEn ? 'CSG Settlement' : 'Chốt Bán Ký Gửi')}
                                                     </span>
+                                                    {!isCSGOrder && (
+                                                        <div className="text-[10px] mt-1 font-mono text-slate-500">
+                                                            {ord.latestInvoiceNo
+                                                                ? <span className="text-emerald-700 font-semibold">HĐ: {ord.latestInvoiceNo}</span>
+                                                                : <span>{isEn ? 'Not invoiced' : 'Chưa xuất HĐ'}</span>}
+                                                        </div>
+                                                    )}
                                                 </Td>
                                                 <Td>
                                                     <div className="font-semibold text-slate-900">{ord.customerName}</div>
@@ -297,12 +394,28 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                                                     <StatusBadge status={ord.status} />
                                                 </Td>
                                                 <Td>
-                                                    <div className="flex items-center gap-1.5">
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        {canSettleThisOrder && (
+                                                            <button
+                                                                onClick={() => setSettleOrderId(ord.id)}
+                                                                className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 cursor-pointer transition bg-[#0E7490] hover:bg-[#155E75] text-white"
+                                                            >
+                                                                <ClipboardCheck size={12} /> {isEn ? 'Settle / Return' : 'Tất Toán / Hoàn'}
+                                                            </button>
+                                                        )}
+                                                        {!isCSGOrder && (
+                                                            <button
+                                                                onClick={() => window.open(`/dashboard/sales?soId=${ord.id}`, '_blank')}
+                                                                className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 cursor-pointer transition bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-[#15803D]"
+                                                            >
+                                                                <ExternalLink size={12} /> {ord.latestInvoiceNo ? (isEn ? 'View SO' : 'Xem Đơn') : (isEn ? 'Issue Invoice' : 'Xuất HĐ')}
+                                                            </button>
+                                                        )}
                                                         <button
                                                             onClick={() => window.open(`/dashboard/sales/print?id=${ord.id}`, '_blank')}
                                                             className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 cursor-pointer transition bg-white border border-slate-200 hover:bg-slate-50 text-[#0891B2]"
                                                         >
-                                                            <Printer size={12} /> {isEn ? 'Print Order (A4)' : 'In Đơn (A4)'}
+                                                            <Printer size={12} /> {isEn ? 'Print A4' : 'In A4'}
                                                         </button>
                                                     </div>
                                                 </Td>
@@ -316,31 +429,53 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
 
                     {/* Mobile Cards (<768px) */}
                     <div className="block md:hidden space-y-3">
-                        {consignmentOrders.map(ord => (
-                            <div key={ord.id} className="p-3.5 rounded-lg bg-white border border-slate-200 shadow-2xs space-y-2">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div>
-                                        <span className="font-mono text-xs font-bold text-[#0891B2]">{ord.soNo}</span>
-                                        <p className="text-sm font-bold text-slate-900 mt-0.5">{ord.customerName}</p>
-                                        <p className="text-xs text-slate-500">{ord.customerCode} · {ord.salesRepName}</p>
+                        {consignmentOrders.map(ord => {
+                            const isCSGOrder = ord.orderType === 'CONSIGNMENT'
+                            const canSettleThisOrder = isCSGOrder && ['DELIVERED', 'PARTIALLY_DELIVERED'].includes(ord.status) && (canSellFromConsignment || canCreateConsignmentOrder)
+                            return (
+                                <div key={ord.id} className="p-3.5 rounded-lg bg-white border border-slate-200 shadow-2xs space-y-2">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div>
+                                            <span className="font-mono text-xs font-bold text-[#0891B2]">{ord.soNo}</span>
+                                            <p className="text-sm font-bold text-slate-900 mt-0.5">{ord.customerName}</p>
+                                            <p className="text-xs text-slate-500">{ord.customerCode} · {ord.salesRepName}</p>
+                                        </div>
+                                        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-50 text-[#0E7490] border border-cyan-200 shrink-0">
+                                            {ord.status}
+                                        </span>
                                     </div>
-                                    <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-cyan-50 text-[#0E7490] border border-cyan-200 shrink-0">
-                                        {ord.status}
-                                    </span>
+                                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-slate-100">
+                                        <span className="font-mono font-bold text-slate-800">
+                                            {formatNumber(ord.totalQty)} {i18n.stats.bottlesUnit} · {formatCurrency(ord.totalAmount)}
+                                        </span>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            {canSettleThisOrder && (
+                                                <button
+                                                    onClick={() => setSettleOrderId(ord.id)}
+                                                    className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 bg-[#0E7490] text-white"
+                                                >
+                                                    <ClipboardCheck size={12} /> {isEn ? 'Settle' : 'Tất Toán'}
+                                                </button>
+                                            )}
+                                            {!isCSGOrder && (
+                                                <button
+                                                    onClick={() => window.open(`/dashboard/sales?soId=${ord.id}`, '_blank')}
+                                                    className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 bg-emerald-50 border border-emerald-200 text-[#15803D]"
+                                                >
+                                                    <ExternalLink size={12} /> {ord.latestInvoiceNo ? (isEn ? 'View SO' : 'Xem Đơn') : (isEn ? 'Invoice' : 'Xuất HĐ')}
+                                                </button>
+                                            )}
+                                            <button
+                                                onClick={() => window.open(`/dashboard/sales/print?id=${ord.id}`, '_blank')}
+                                                className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 bg-slate-50 border border-slate-200 text-[#0891B2]"
+                                            >
+                                                <Printer size={12} /> {isEn ? 'Print A4' : 'In A4'}
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-                                    <span className="font-mono font-bold text-slate-800">
-                                        {formatNumber(ord.totalQty)} {i18n.stats.bottlesUnit} · {formatCurrency(ord.totalAmount)}
-                                    </span>
-                                    <button
-                                        onClick={() => window.open(`/dashboard/sales/print?id=${ord.id}`, '_blank')}
-                                        className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 bg-slate-50 border border-slate-200 text-[#0891B2]"
-                                    >
-                                        <Printer size={12} /> {isEn ? 'Print A4' : 'In Đơn A4'}
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
+                            )
+                        })}
                     </div>
                 </div>
             )}
@@ -401,7 +536,7 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                                                 {formatCurrency(wh.totalStockValue)}
                                             </Td>
                                             <Td>
-                                                <div className="flex items-center gap-1.5">
+                                                <div className="flex flex-wrap items-center gap-1.5">
                                                     {canManageWarehouseAndDispatch && (
                                                         <button
                                                             onClick={() => { setPreselectedWarehouseId(wh.id); setCreateTransferOpen(true); }}
@@ -409,6 +544,15 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                                                             className="px-2.5 py-1 text-[11px] font-bold rounded flex items-center gap-1 cursor-pointer transition bg-white border border-slate-200 hover:bg-slate-50 text-[#B45309]"
                                                         >
                                                             <ArrowRightLeft size={12} /> {i18n.warehousesTab.dispatchBtn}
+                                                        </button>
+                                                    )}
+                                                    {(canCreateConsignmentOrder || canManageWarehouseAndDispatch) && wh.totalBottles > 0 && (
+                                                        <button
+                                                            onClick={() => { setPreselectedWarehouseId(wh.id); setCreateReturnOpen(true); }}
+                                                            title={i18n.warehousesTab.returnTitle}
+                                                            className="px-2.5 py-1 text-[11px] font-bold rounded flex items-center gap-1 cursor-pointer transition bg-white border border-slate-200 hover:bg-slate-50 text-sky-700"
+                                                        >
+                                                            <RotateCcw size={12} /> {i18n.warehousesTab.returnBtn}
                                                         </button>
                                                     )}
                                                     {canSellFromConsignment && (
@@ -471,6 +615,14 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                                             <ArrowRightLeft size={12} /> {i18n.warehousesTab.dispatchBtn}
                                         </button>
                                     )}
+                                    {(canCreateConsignmentOrder || canManageWarehouseAndDispatch) && wh.totalBottles > 0 && (
+                                        <button
+                                            onClick={() => { setPreselectedWarehouseId(wh.id); setCreateReturnOpen(true); }}
+                                            className="flex-1 py-1.5 px-2 text-[11px] font-bold rounded flex items-center justify-center gap-1 bg-slate-50 border border-slate-200 text-sky-700"
+                                        >
+                                            <RotateCcw size={12} /> {i18n.warehousesTab.returnBtn}
+                                        </button>
+                                    )}
                                     {canSellFromConsignment && (
                                         <button
                                             onClick={() => { setPreselectedWarehouseId(wh.id); setCreateSaleOpen(true); }}
@@ -499,14 +651,24 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                         <p className="text-xs text-slate-500">
                             {i18n.transfersTab.description}
                         </p>
-                        {canManageWarehouseAndDispatch && (
-                            <button
-                                onClick={() => { setPreselectedWarehouseId(''); setCreateTransferOpen(true); }}
-                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer transition bg-[#D97706] hover:bg-[#B45309] text-white"
-                            >
-                                <Plus size={14} /> {i18n.transfersTab.createBtn}
-                            </button>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                            {(canCreateConsignmentOrder || canManageWarehouseAndDispatch) && (
+                                <button
+                                    onClick={() => { setPreselectedWarehouseId(''); setCreateReturnOpen(true); }}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer transition bg-[#0E7490] hover:bg-[#155E75] text-white"
+                                >
+                                    <RotateCcw size={14} /> {i18n.transfersTab.createReturnBtn}
+                                </button>
+                            )}
+                            {canManageWarehouseAndDispatch && (
+                                <button
+                                    onClick={() => { setPreselectedWarehouseId(''); setCreateTransferOpen(true); }}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer transition bg-[#D97706] hover:bg-[#B45309] text-white"
+                                >
+                                    <Plus size={14} /> {i18n.transfersTab.createBtn}
+                                </button>
+                            )}
+                        </div>
                     </div>
 
                     {/* Desktop Table */}
@@ -529,21 +691,34 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                                 {transfers.length === 0 ? (
                                     <TableMessageRow colSpan={9}>{i18n.transfersTab.empty}</TableMessageRow>
                                 ) : transfers.map(trf => {
-                                    const stStyle = STATUS_STYLE[trf.status] ?? STATUS_STYLE.RECEIVED
-                                    const stLabel = i18n.statuses[trf.status] ?? trf.status
+                                    const isReturnRow = trf.type === 'THU_HỒI_KÝ_GỬI'
+                                    const isPendingCount = isReturnRow && trf.status === 'CONFIRMED'
+                                    const stStyle = trf.status === 'CANCELLED'
+                                        ? STATUS_STYLE.TERMINATED
+                                        : isPendingCount
+                                            ? { color: '#B45309', bg: 'rgba(180,83,9,0.12)' }
+                                            : (STATUS_STYLE[trf.status] ?? STATUS_STYLE.RECEIVED)
+                                    const stLabel = isPendingCount
+                                        ? i18n.transfersTab.pendingCountLabel
+                                        : trf.status === 'CANCELLED'
+                                            ? (isEn ? 'Cancelled' : 'Đã Hủy')
+                                            : (i18n.statuses[trf.status] ?? trf.status)
+
                                     return (
                                         <Tr key={trf.id}>
                                             <Td className="font-bold font-mono text-[#0891B2]">{trf.transferNo}</Td>
                                             <Td>
-                                                <span className={`text-[11px] px-2 py-0.5 rounded font-bold ${trf.type === 'XUẤT_KÝ_GỬI' ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-blue-100 text-blue-800 border border-blue-300'}`}>
-                                                    {trf.type === 'XUẤT_KÝ_GỬI' ? i18n.transfersTab.typeDispatch : i18n.transfersTab.typeReturn}
+                                                <span className={`text-[11px] px-2 py-0.5 rounded font-bold whitespace-nowrap ${!isReturnRow ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-sky-100 text-sky-800 border border-sky-300'}`}>
+                                                    {!isReturnRow ? i18n.transfersTab.typeDispatch : i18n.transfersTab.typeReturn}
                                                 </span>
                                             </Td>
                                             <Td className="text-slate-900">{trf.fromWarehouseName}</Td>
                                             <Td className="font-semibold text-slate-900">{trf.toWarehouseName}</Td>
                                             <Td className="text-slate-600">{trf.customerName}</Td>
                                             <Td className="font-bold font-mono text-[#B45309]">
-                                                {formatNumber(trf.totalQty)} {i18n.stats.bottlesUnit} ({trf.itemCount} SKU)
+                                                {isReturnRow && trf.status === 'RECEIVED' && trf.totalReceivedQty !== undefined && trf.totalReceivedQty !== trf.totalQty
+                                                    ? `${formatNumber(trf.totalReceivedQty)}/${formatNumber(trf.totalQty)} ${i18n.stats.bottlesUnit}`
+                                                    : `${formatNumber(trf.totalQty)} ${i18n.stats.bottlesUnit}`} ({trf.itemCount} SKU)
                                             </Td>
                                             <Td className="text-slate-500">{formatDate(trf.transferDate)}</Td>
                                             <Td>
@@ -552,12 +727,30 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                                                 </span>
                                             </Td>
                                             <Td>
-                                                <button
-                                                    onClick={() => handleOpenPrintDispatch(trf.id)}
-                                                    className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 cursor-pointer transition bg-white border border-slate-200 hover:bg-slate-50 text-[#B45309]"
-                                                >
-                                                    <Printer size={12} /> {i18n.transfersTab.printA4Btn}
-                                                </button>
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    {isPendingCount && canManageWarehouseAndDispatch && (
+                                                        <button
+                                                            onClick={() => setConfirmReturnId(trf.id)}
+                                                            className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 cursor-pointer transition bg-[#15803D] hover:bg-[#166534] text-white"
+                                                        >
+                                                            <ClipboardCheck size={12} /> {i18n.transfersTab.confirmReceiptBtn}
+                                                        </button>
+                                                    )}
+                                                    {isPendingCount && (canCreateConsignmentOrder || canManageWarehouseAndDispatch) && (
+                                                        <button
+                                                            onClick={() => { setCancelReturnTarget({ id: trf.id, transferNo: trf.transferNo }); setCancelReturnReason(''); }}
+                                                            className="px-2 py-1 text-xs font-bold rounded flex items-center gap-1 cursor-pointer transition bg-white border border-rose-200 hover:bg-rose-50 text-rose-700"
+                                                        >
+                                                            <X size={12} /> {i18n.transfersTab.cancelReturnBtn}
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        onClick={() => handleOpenPrintDispatch(trf.id)}
+                                                        className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 cursor-pointer transition bg-white border border-slate-200 hover:bg-slate-50 text-[#B45309]"
+                                                    >
+                                                        <Printer size={12} /> {i18n.transfersTab.printA4Btn}
+                                                    </button>
+                                                </div>
                                             </Td>
                                         </Tr>
                                     )
@@ -573,26 +766,43 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                                 {i18n.transfersTab.empty}
                             </div>
                         ) : transfers.map(trf => {
-                            const stStyle = STATUS_STYLE[trf.status] ?? STATUS_STYLE.RECEIVED
-                            const stLabel = i18n.statuses[trf.status] ?? trf.status
+                            const isReturnRow = trf.type === 'THU_HỒI_KÝ_GỬI'
+                            const isPendingCount = isReturnRow && trf.status === 'CONFIRMED'
+                            const stStyle = trf.status === 'CANCELLED'
+                                ? STATUS_STYLE.TERMINATED
+                                : isPendingCount
+                                    ? { color: '#B45309', bg: 'rgba(180,83,9,0.12)' }
+                                    : (STATUS_STYLE[trf.status] ?? STATUS_STYLE.RECEIVED)
+                            const stLabel = isPendingCount
+                                ? i18n.transfersTab.pendingCountLabel
+                                : trf.status === 'CANCELLED'
+                                    ? (isEn ? 'Cancelled' : 'Đã Hủy')
+                                    : (i18n.statuses[trf.status] ?? trf.status)
                             return (
                                 <div key={trf.id} className="p-3.5 rounded-lg bg-white border border-slate-200 shadow-2xs space-y-2">
                                     <div className="flex items-start justify-between gap-2">
                                         <div>
                                             <span className="font-mono text-xs font-bold text-[#0891B2]">{trf.transferNo}</span>
-                                            <p className="text-sm font-bold text-slate-900 mt-0.5">{trf.toWarehouseName}</p>
+                                            <p className="text-sm font-bold text-slate-900 mt-0.5">{trf.fromWarehouseName} → {trf.toWarehouseName}</p>
                                             <p className="text-xs text-slate-500">{trf.customerName}</p>
                                         </div>
                                         <span className="inline-block text-[11px] px-2 py-0.5 rounded font-bold shrink-0" style={{ background: stStyle.bg, color: stStyle.color }}>
                                             {stLabel}
                                         </span>
                                     </div>
-                                    <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-slate-100">
                                         <span className="font-mono font-bold text-[#B45309]">
                                             {formatNumber(trf.totalQty)} {i18n.stats.bottlesUnit} ({trf.itemCount} SKU)
                                         </span>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-slate-500">{formatDate(trf.transferDate)}</span>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            {isPendingCount && canManageWarehouseAndDispatch && (
+                                                <button
+                                                    onClick={() => setConfirmReturnId(trf.id)}
+                                                    className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 bg-[#15803D] text-white"
+                                                >
+                                                    <ClipboardCheck size={12} /> {i18n.transfersTab.confirmReceiptBtn}
+                                                </button>
+                                            )}
                                             <button
                                                 onClick={() => handleOpenPrintDispatch(trf.id)}
                                                 className="px-2.5 py-1 text-xs font-bold rounded flex items-center gap-1 bg-slate-50 border border-slate-200 text-[#B45309]"
@@ -971,8 +1181,112 @@ export function ConsignmentClient({ initialRows, stats: initialStats, userId = '
                     preselectedWarehouseId={preselectedWarehouseId}
                     warehouses={warehouses}
                     onClose={() => setCreateSaleOpen(false)}
-                    onSuccess={() => { setCreateSaleOpen(false); loadAll(); }}
+                    onSuccess={(created) => {
+                        setCreateSaleOpen(false)
+                        if (created?.soId && created?.soNo) {
+                            setSettlementBanner({ soId: created.soId, soNo: created.soNo })
+                        }
+                        loadAll()
+                    }}
                 />
+            )}
+
+            {/* MODAL: CREATE CONSIGNMENT RETURN */}
+            {createReturnOpen && (
+                <CreateConsignmentReturnModal
+                    open={createReturnOpen}
+                    isEn={isEn}
+                    i18n={i18n}
+                    preselectedWarehouseId={preselectedWarehouseId}
+                    warehouses={warehouses}
+                    onClose={() => setCreateReturnOpen(false)}
+                    onSuccess={(ret) => {
+                        setCreateReturnOpen(false)
+                        if (ret?.transferNo) {
+                            setSettlementBanner({ returnTransferNo: ret.transferNo })
+                            handleOpenPrintDispatch(ret.transferNo)
+                        }
+                        loadAll()
+                    }}
+                />
+            )}
+
+            {/* MODAL: CONFIRM CONSIGNMENT RETURN RECEIPT (WAREHOUSE COUNT) */}
+            {confirmReturnId && (
+                <ConfirmConsignmentReturnModal
+                    transferOrderId={confirmReturnId}
+                    isEn={isEn}
+                    onClose={() => setConfirmReturnId(null)}
+                    onSuccess={() => {
+                        setConfirmReturnId(null)
+                        loadAll()
+                    }}
+                />
+            )}
+
+            {/* MODAL: SETTLE CONSIGNMENT ORDER (1-CLICK BILLING + RETURN) */}
+            {settleOrderId && (
+                <SettleConsignmentOrderModal
+                    soId={settleOrderId}
+                    isEn={isEn}
+                    formatCurrency={formatCurrency}
+                    onClose={() => setSettleOrderId(null)}
+                    onSuccess={(res) => {
+                        setSettleOrderId(null)
+                        setSettlementBanner({
+                            soId: res.soId,
+                            soNo: res.soNo,
+                            returnTransferNo: res.returnTransferNo,
+                        })
+                        loadAll()
+                    }}
+                />
+            )}
+
+            {/* DIALOG: CANCEL CONSIGNMENT RETURN */}
+            {cancelReturnTarget && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-[2px]">
+                    <div className="w-full max-w-md rounded-lg overflow-hidden shadow-2xl bg-white border border-slate-200 p-5 space-y-4 text-xs">
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-sm font-bold text-slate-900">{i18n.transfersTab.cancelReturnTitle}</h3>
+                            <button
+                                onClick={() => setCancelReturnTarget(null)}
+                                className="p-1 rounded text-slate-400 hover:text-slate-700 cursor-pointer"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+                        <p className="text-slate-600">
+                            {i18n.transfersTab.cancelReturnMessage} (<span className="font-mono font-bold text-[#0891B2]">{cancelReturnTarget.transferNo}</span>)
+                        </p>
+                        <div>
+                            <label className="block font-semibold mb-1 text-slate-700">{i18n.transfersTab.cancelReturnReasonLabel}</label>
+                            <input
+                                type="text"
+                                value={cancelReturnReason}
+                                onChange={e => setCancelReturnReason(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900"
+                            />
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setCancelReturnTarget(null)}
+                                className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-semibold cursor-pointer"
+                            >
+                                {i18n.modals.cancelBtn}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={cancellingReturn}
+                                onClick={handleConfirmCancelReturn}
+                                className="px-4 py-2 rounded-lg font-bold text-white bg-[#B91C1C] hover:bg-[#991B1B] cursor-pointer disabled:opacity-50"
+                            >
+                                {i18n.transfersTab.cancelReturnConfirm}
+                            </button>
+                        </div>
+                    </div>
+                </div>
             )}
 
             {/* MODAL: PRINT COUNT SHEET (A4) */}
@@ -1395,12 +1709,12 @@ function CreateConsignmentSaleModal({
     preselectedWarehouseId?: string
     warehouses: ConsignmentWarehouseRow[]
     onClose: () => void
-    onSuccess: () => void
+    onSuccess: (created?: { soId?: string; soNo?: string }) => void
 }) {
     const m = i18n.modals.sale
     const [warehouseId, setWarehouseId] = useState(preselectedWarehouseId || '')
     const [stockItems, setStockItems] = useState<any[]>([])
-    const [saleItems, setSaleItems] = useState<{ productId: string; qty: number; vintage?: number | null; unitPrice: number }[]>([])
+    const [saleItems, setSaleItems] = useState<{ productId: string; qty: number; vintage?: number | null; unitPrice: number; lineDiscountPct?: number; vatRate?: number }[]>([])
     const [notes, setNotes] = useState(m.defaultNotes)
     const [loading, setLoading] = useState(false)
 
@@ -1413,7 +1727,7 @@ function CreateConsignmentSaleModal({
 
     useEffect(() => {
         if (warehouseId) {
-            getWarehouseStockForTransfer(warehouseId).then(items => {
+            getConsignmentStockWithPrices(warehouseId).then(items => {
                 setStockItems(items)
                 setSaleItems([])
             })
@@ -1427,7 +1741,9 @@ function CreateConsignmentSaleModal({
             productId: item.productId,
             qty: 1,
             vintage: item.vintage,
-            unitPrice: 500000,
+            unitPrice: item.defaultUnitPrice ?? 0,
+            lineDiscountPct: item.defaultDiscountPct ?? 0,
+            vatRate: item.defaultVatRate ?? 10,
         }])
     }
 
@@ -1451,7 +1767,7 @@ function CreateConsignmentSaleModal({
         })
     }
 
-    const totalAmount = saleItems.reduce((s, item) => s + (item.qty * item.unitPrice), 0)
+    const totalAmount = saleItems.reduce((s, item) => s + (item.qty * item.unitPrice * (1 - (item.lineDiscountPct ?? 0) / 100)), 0)
 
     const handleSubmit = async () => {
         if (!warehouseId) {
@@ -1473,8 +1789,8 @@ function CreateConsignmentSaleModal({
             if (!res.success) {
                 toast.error(res.error || m.errSale)
             } else {
-                toast.success(m.toastSuccess(res.soNo ?? '', res.invoiceNo ?? ''))
-                onSuccess()
+                toast.success(m.toastSuccess(res.soNo ?? ''))
+                onSuccess({ soId: res.soId, soNo: res.soNo })
             }
         } catch (err: any) {
             toast.error(err.message)
@@ -1807,3 +2123,742 @@ function DetailDrawer({ agreement, i18n, onClose }: {
 }
 
 export default ConsignmentClient
+
+// ═══════════════════════════════════════════════════
+// SUB-COMPONENT: CREATE CONSIGNMENT RETURN MODAL
+// ═══════════════════════════════════════════════════
+function CreateConsignmentReturnModal({
+    open, isEn, i18n, preselectedWarehouseId, warehouses, onClose, onSuccess
+}: {
+    open: boolean
+    isEn: boolean
+    i18n: ConsignmentI18n
+    preselectedWarehouseId?: string
+    warehouses: ConsignmentWarehouseRow[]
+    onClose: () => void
+    onSuccess: (ret?: { transferNo?: string }) => void
+}) {
+    const [fromWarehouseId, setFromWarehouseId] = useState(preselectedWarehouseId || '')
+    const [toWarehouseId, setToWarehouseId] = useState('')
+    const [internalWarehouses, setInternalWarehouses] = useState<{ id: string; code: string; name: string }[]>([])
+    const [availableStock, setAvailableStock] = useState<any[]>([])
+    const [lines, setLines] = useState<{ productId: string; qtyTransferred: number; vintage?: number | null }[]>([])
+    const [notes, setNotes] = useState('')
+    const [loading, setLoading] = useState(false)
+
+    useEffect(() => {
+        if (open) {
+            getInternalWarehouses().then(whs => {
+                setInternalWarehouses(whs)
+                if (whs.length > 0) setToWarehouseId(whs[0].id)
+            })
+            if (preselectedWarehouseId) setFromWarehouseId(preselectedWarehouseId)
+            else if (warehouses.length > 0) setFromWarehouseId(warehouses[0].id)
+        }
+    }, [open, preselectedWarehouseId, warehouses])
+
+    useEffect(() => {
+        if (fromWarehouseId) {
+            getWarehouseStockForTransfer(fromWarehouseId).then(items => {
+                setAvailableStock(items)
+                setLines([])
+            })
+        }
+    }, [fromWarehouseId])
+
+    const handleAddLine = (item: any) => {
+        const exists = lines.find(l => l.productId === item.productId && (l.vintage ?? null) === (item.vintage ?? null))
+        if (exists) return
+        setLines(prev => [...prev, { productId: item.productId, qtyTransferred: item.qtyAvailable, vintage: item.vintage }])
+    }
+
+    const handleRemoveLine = (idx: number) => {
+        setLines(prev => prev.filter((_, i) => i !== idx))
+    }
+
+    const handleQtyChange = (idx: number, qty: number, maxQty: number) => {
+        setLines(prev => {
+            const next = [...prev]
+            next[idx].qtyTransferred = Math.min(Math.max(1, qty), maxQty)
+            return next
+        })
+    }
+
+    const handleSubmit = async () => {
+        if (!fromWarehouseId || !toWarehouseId) {
+            toast.error(isEn ? 'Please select source consignment warehouse and destination internal warehouse' : 'Vui lòng chọn Kho Ký Gửi hoàn trả và Kho Nội Bộ nhận')
+            return
+        }
+        if (lines.length === 0) {
+            toast.error(isEn ? 'Please select at least 1 SKU to return' : 'Vui lòng chọn ít nhất 1 sản phẩm cần hoàn về kho')
+            return
+        }
+        setLoading(true)
+        try {
+            const res = await createConsignmentReturn({
+                fromWarehouseId,
+                toWarehouseId,
+                notes: notes.trim() || undefined,
+                lines,
+            })
+            if (!res.success) {
+                toast.error(res.error || 'Lỗi tạo lệnh hoàn hàng ký gửi')
+            } else {
+                toast.success(isEn ? `Created return order ${res.transferNo} (pending warehouse count)` : `Đã tạo lệnh hoàn hàng ${res.transferNo} (chờ thủ kho kiểm đếm nhập kho)`)
+                onSuccess({ transferNo: res.transferNo })
+            }
+        } catch (err: any) {
+            toast.error(err.message)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    if (!open) return null
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-[2px]">
+            <div className="w-full max-w-2xl rounded-lg overflow-hidden shadow-2xl bg-slate-50 border border-slate-200 flex flex-col max-h-[90vh]">
+                <div className="flex items-center justify-between p-4 border-b border-slate-200 bg-white">
+                    <div className="flex items-center gap-2">
+                        <RotateCcw className="w-5 h-5 text-[#0891B2]" />
+                        <h3 className="text-base font-bold text-slate-900">
+                            {isEn ? 'Create Consignment Return Order' : 'Tạo Lệnh Hoàn Hàng Ký Gửi Về Kho'}
+                        </h3>
+                    </div>
+                    <button onClick={onClose} className="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-700 cursor-pointer"><X size={18} /></button>
+                </div>
+
+                <div className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+                    <div className="p-3 rounded-lg bg-cyan-50/70 border border-cyan-200 text-[11px] text-cyan-900">
+                        {isEn
+                            ? 'Step 1: Create return order. Step 2: Warehouse Keeper physically counts bottles (including any damaged ones) and confirms receipt into the internal warehouse.'
+                            : 'Quy trình: Tạo lệnh hoàn hàng → Thủ kho kiểm đếm thực tế và xác nhận nhập về kho nội bộ (trường hợp vỡ/hỏng vẫn nhập về kho trước, xử lý vỡ hỏng theo quy trình riêng).'}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label className="block font-semibold mb-1 text-slate-700">
+                                {isEn ? 'From Consignment WH *' : 'Kho Ký Gửi Hoàn Hàng *'}
+                            </label>
+                            <select
+                                value={fromWarehouseId}
+                                onChange={e => setFromWarehouseId(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900"
+                            >
+                                {warehouses.map(wh => (
+                                    <option key={wh.id} value={wh.id}>
+                                        {wh.code} — {wh.name} ({wh.totalBottles} {i18n.stats.bottlesUnit})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold mb-1 text-slate-700">
+                                {isEn ? 'To Internal WH *' : 'Kho Nội Bộ Nhận Hàng *'}
+                            </label>
+                            <select
+                                value={toWarehouseId}
+                                onChange={e => setToWarehouseId(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900"
+                            >
+                                {internalWarehouses.map(wh => (
+                                    <option key={wh.id} value={wh.id}>{wh.code} — {wh.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block font-semibold mb-1 text-slate-700">
+                            {isEn ? 'Return Reason / Notes' : 'Lý Do Hoàn Hàng / Ghi Chú'}
+                        </label>
+                        <input
+                            type="text"
+                            value={notes}
+                            onChange={e => setNotes(e.target.value)}
+                            placeholder={isEn ? 'e.g. Short-term event consignment ended...' : 'VD: Hoàn hàng ký gửi ngắn hạn kết thúc sự kiện...'}
+                            className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900"
+                        />
+                    </div>
+
+                    <div>
+                        <div className="flex items-center justify-between mb-2">
+                            <label className="font-bold text-slate-900">
+                                {isEn ? 'Items to Return' : 'Danh Sách Hàng Hoàn Về Kho'}
+                            </label>
+                            <span className="text-slate-500">{lines.length} SKU</span>
+                        </div>
+                        {lines.length === 0 ? (
+                            <div className="p-4 rounded-lg bg-white border border-dashed border-slate-200 text-center text-slate-400">
+                                {isEn ? 'Select products from the consignment stock list below.' : 'Bấm chọn sản phẩm từ tồn kho ký gửi bên dưới.'}
+                            </div>
+                        ) : (
+                            <div className="space-y-2 max-h-48 overflow-y-auto">
+                                {lines.map((line, idx) => {
+                                    const prod = availableStock.find(s => s.productId === line.productId && (s.vintage ?? null) === (line.vintage ?? null))
+                                    const maxQty = prod?.qtyAvailable || 9999
+                                    return (
+                                        <div key={idx} className="flex items-center justify-between p-2.5 rounded-lg bg-white border border-slate-200">
+                                            <div className="flex-1 min-w-0 pr-2">
+                                                <div className="font-semibold text-slate-900 truncate">{prod?.productName || line.productId}</div>
+                                                <div className="text-[11px] text-slate-400">
+                                                    SKU: <span className="font-mono text-[#0891B2]">{prod?.skuCode}</span> | Niên vụ: {line.vintage || 'NV'} | Tồn ký gửi: {prod?.qtyAvailable || 0}
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <input
+                                                    type="number"
+                                                    min={1}
+                                                    max={maxQty}
+                                                    value={line.qtyTransferred}
+                                                    onChange={e => handleQtyChange(idx, Number(e.target.value), maxQty)}
+                                                    className="w-20 px-2 py-1 text-center font-bold font-mono rounded bg-white border border-slate-200 text-slate-900"
+                                                />
+                                                <button onClick={() => handleRemoveLine(idx)} className="p-1 hover:bg-rose-50 text-rose-700 rounded cursor-pointer">
+                                                    <X size={14} />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                        )}
+                    </div>
+
+                    <div>
+                        <label className="block font-semibold mb-1 text-slate-700">
+                            {isEn ? 'Available Consignment Stock' : 'Hàng Đang Tồn Tại Kho Ký Gửi'} ({availableStock.length} SKU):
+                        </label>
+                        {availableStock.length === 0 ? (
+                            <div className="p-3 rounded bg-white border border-slate-200 text-center text-slate-400">
+                                {isEn ? 'No stock available in this consignment warehouse.' : 'Kho ký gửi này hiện không còn tồn kho.'}
+                            </div>
+                        ) : (
+                            <div className="max-h-36 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2 rounded-lg bg-white border border-slate-200">
+                                {availableStock.map(item => (
+                                    <button
+                                        key={item.productId + (item.vintage || '')}
+                                        type="button"
+                                        onClick={() => handleAddLine(item)}
+                                        className="p-2 rounded bg-white hover:bg-slate-100 text-left border border-slate-200 cursor-pointer flex justify-between items-center"
+                                    >
+                                        <div className="truncate pr-1">
+                                            <div className="font-medium text-slate-900 truncate">{item.productName}</div>
+                                            <div className="text-[10px] text-slate-500 font-mono">{item.skuCode} {item.vintage ? `(${item.vintage})` : ''}</div>
+                                        </div>
+                                        <span className="text-[11px] font-bold font-mono text-emerald-600 whitespace-nowrap">
+                                            {item.qtyAvailable} {i18n.stats.bottlesUnit}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-semibold cursor-pointer"
+                        >
+                            {i18n.modals.cancelBtn}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={loading}
+                            onClick={handleSubmit}
+                            className="px-5 py-2 rounded-lg font-bold text-white cursor-pointer transition shadow-xs bg-[#0E7490] hover:bg-[#155E75] disabled:opacity-50"
+                        >
+                            {loading ? (isEn ? 'Creating...' : 'Đang tạo lệnh...') : (isEn ? 'Create Return Order' : 'Tạo Lệnh Hoàn Hàng')}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+// ═══════════════════════════════════════════════════
+// SUB-COMPONENT: CONFIRM CONSIGNMENT RETURN RECEIPT MODAL
+// ═══════════════════════════════════════════════════
+function ConfirmConsignmentReturnModal({
+    transferOrderId, isEn, onClose, onSuccess
+}: {
+    transferOrderId: string
+    isEn: boolean
+    onClose: () => void
+    onSuccess: () => void
+}) {
+    const [detail, setDetail] = useState<ConsignmentReturnDetail | null>(null)
+    const [loading, setLoading] = useState(true)
+    const [submitting, setSubmitting] = useState(false)
+    const [receiptNotes, setReceiptNotes] = useState('')
+    const [lineInputs, setLineInputs] = useState<Record<string, { qtyReceived: number; locationId: string }>>({})
+
+    useEffect(() => {
+        let active = true
+        setLoading(true)
+        getConsignmentReturnDetail(transferOrderId).then(res => {
+            if (!active) return
+            if (!res.success || !res.data) {
+                toast.error(res.error || 'Không tải được chi tiết lệnh hoàn hàng')
+                onClose()
+                return
+            }
+            setDetail(res.data)
+            const defaultLocId = res.data.destLocations[0]?.id || ''
+            const init: Record<string, { qtyReceived: number; locationId: string }> = {}
+            for (const l of res.data.lines) {
+                init[l.id] = { qtyReceived: l.qtyTransferred, locationId: defaultLocId }
+            }
+            setLineInputs(init)
+            setLoading(false)
+        })
+        return () => { active = false }
+    }, [transferOrderId, onClose])
+
+    const handleSubmit = async () => {
+        if (!detail) return
+        setSubmitting(true)
+        try {
+            const res = await confirmConsignmentReturnReceipt({
+                transferOrderId: detail.id,
+                receiptNotes,
+                lines: detail.lines.map(l => ({
+                    lineId: l.id,
+                    qtyReceived: lineInputs[l.id]?.qtyReceived ?? l.qtyTransferred,
+                    locationId: lineInputs[l.id]?.locationId || undefined,
+                })),
+            })
+            if (!res.success) {
+                toast.error(res.error || 'Lỗi xác nhận kiểm đếm nhập kho')
+            } else {
+                toast.success(isEn ? 'Counted & received returned stock into internal warehouse!' : 'Đã kiểm đếm và xác nhận nhập lại kho nội bộ thành công!')
+                onSuccess()
+            }
+        } catch (err: any) {
+            toast.error(err.message)
+        } finally {
+            setSubmitting(false)
+        }
+    }
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-[2px]">
+            <div className="w-full max-w-3xl rounded-lg overflow-hidden shadow-2xl bg-slate-50 border border-slate-200 flex flex-col max-h-[90vh]">
+                <div className="flex items-center justify-between p-4 border-b border-slate-200 bg-white">
+                    <div className="flex items-center gap-2">
+                        <ClipboardCheck className="w-5 h-5 text-[#15803D]" />
+                        <div>
+                            <h3 className="text-base font-bold text-slate-900">
+                                {isEn ? 'Warehouse Count & Confirm Return Receipt' : 'Kiểm Đếm & Xác Nhận Nhập Kho Hàng Hoàn Ký Gửi'}
+                            </h3>
+                            {detail && (
+                                <p className="text-[11px] text-slate-500">
+                                    Lệnh <span className="font-mono font-bold text-[#0891B2]">{detail.transferNo}</span> · {detail.fromWarehouseName} → {detail.toWarehouseName}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                    <button onClick={onClose} className="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-700 cursor-pointer"><X size={18} /></button>
+                </div>
+
+                {loading || !detail ? (
+                    <div className="p-8 text-center text-xs text-slate-500">{isEn ? 'Loading...' : 'Đang tải dữ liệu kiểm đếm...'}</div>
+                ) : (
+                    <div className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+                        <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+                            {isEn
+                                ? 'Count actual bottles returned. Broken/damaged bottles should still be received into warehouse stock first, then processed via the damaged/write-off workflow separately.'
+                                : 'Thủ kho kiểm đếm số lượng thực nhận về kho. Nếu có chai vỡ/hỏng vẫn xác nhận nhập về kho trước, sau đó xử lý theo quy trình vỡ hỏng riêng trong Kho.'}
+                        </div>
+
+                        <div className="rounded-lg overflow-x-auto border border-slate-200 bg-white">
+                            <table className="w-full text-left min-w-[560px]">
+                                <thead>
+                                    <tr className="bg-slate-50 text-slate-500 text-[11px] border-b border-slate-200">
+                                        <th className="p-2.5">{isEn ? 'Product / SKU' : 'Sản Phẩm / SKU'}</th>
+                                        <th className="p-2.5 text-center">{isEn ? 'Expected' : 'SL Lệnh Hoàn'}</th>
+                                        <th className="p-2.5 text-center">{isEn ? 'Actual Count' : 'SL Thực Nhận'}</th>
+                                        <th className="p-2.5">{isEn ? 'Destination Bin' : 'Vị Trí Kệ Nhập Kho'}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {detail.lines.map(line => {
+                                        const entry = lineInputs[line.id] || { qtyReceived: line.qtyTransferred, locationId: detail.destLocations[0]?.id || '' }
+                                        return (
+                                            <tr key={line.id} className="border-b border-slate-100">
+                                                <td className="p-2.5">
+                                                    <div className="font-semibold text-slate-900">{line.productName}</div>
+                                                    <div className="text-[11px] text-slate-400 font-mono">
+                                                        {line.skuCode} {line.vintage ? `· Vintage ${line.vintage}` : ''}
+                                                    </div>
+                                                </td>
+                                                <td className="p-2.5 text-center font-mono font-bold text-slate-700">{line.qtyTransferred}</td>
+                                                <td className="p-2.5 text-center">
+                                                    <input
+                                                        type="number"
+                                                        min={0}
+                                                        max={line.qtyTransferred}
+                                                        value={entry.qtyReceived}
+                                                        onChange={e => setLineInputs(prev => ({
+                                                            ...prev,
+                                                            [line.id]: {
+                                                                ...entry,
+                                                                qtyReceived: Math.min(Math.max(0, Number(e.target.value)), line.qtyTransferred),
+                                                            },
+                                                        }))}
+                                                        className="w-20 px-2 py-1 text-center font-bold font-mono rounded bg-white border border-slate-300 text-slate-900"
+                                                    />
+                                                </td>
+                                                <td className="p-2.5">
+                                                    <select
+                                                        value={entry.locationId}
+                                                        onChange={e => setLineInputs(prev => ({
+                                                            ...prev,
+                                                            [line.id]: { ...entry, locationId: e.target.value },
+                                                        }))}
+                                                        className="w-full px-2.5 py-1.5 rounded bg-white border border-slate-200 text-slate-900"
+                                                    >
+                                                        {detail.destLocations.map(loc => (
+                                                            <option key={loc.id} value={loc.id}>
+                                                                {loc.locationCode} {loc.zone ? `(${loc.zone})` : ''}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </td>
+                                            </tr>
+                                        )
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div>
+                            <label className="block font-semibold mb-1 text-slate-700">
+                                {isEn ? 'Counting / Condition Notes' : 'Ghi Chú Kiểm Đếm / Tình Trạng Hàng'}
+                            </label>
+                            <input
+                                type="text"
+                                value={receiptNotes}
+                                onChange={e => setReceiptNotes(e.target.value)}
+                                placeholder={isEn ? 'Optional notes (e.g. bottle condition, damaged packaging)...' : 'Ghi chú thêm (nếu có chai xước nhãn/vỡ để kho xử lý riêng)...'}
+                                className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900"
+                            />
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-semibold cursor-pointer"
+                            >
+                                {isEn ? 'Cancel' : 'Hủy'}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={handleSubmit}
+                                className="px-5 py-2 rounded-lg font-bold text-white bg-[#15803D] hover:bg-[#166534] cursor-pointer disabled:opacity-50"
+                            >
+                                {submitting ? (isEn ? 'Confirming...' : 'Đang nhập kho...') : (isEn ? 'Confirm Receipt to Stock' : 'Xác Nhận Đủ & Nhập Lại Kho')}
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    )
+}
+
+// ═══════════════════════════════════════════════════
+// SUB-COMPONENT: 1-CLICK SETTLEMENT MODAL FOR CONSIGNMENT ORDER
+// ═══════════════════════════════════════════════════
+function SettleConsignmentOrderModal({
+    soId, isEn, formatCurrency, onClose, onSuccess
+}: {
+    soId: string
+    isEn: boolean
+    formatCurrency: (val: number) => string
+    onClose: () => void
+    onSuccess: (res: { soId?: string; soNo?: string; returnTransferNo?: string }) => void
+}) {
+    const [ctx, setCtx] = useState<ConsignmentSettlementOrderData | null>(null)
+    const [loading, setLoading] = useState(true)
+    const [submitting, setSubmitting] = useState(false)
+    const [returnToWarehouseId, setReturnToWarehouseId] = useState('')
+    const [notes, setNotes] = useState('')
+    const [rows, setRows] = useState<{
+        productId: string
+        skuCode: string
+        productName: string
+        vintage: number | null
+        qtyOrdered: number
+        qtyAvailableInCsgWh: number
+        qtySold: number
+        qtyReturn: number
+        unitPrice: number
+        lineDiscountPct: number
+        vatRate: number
+    }[]>([])
+
+    useEffect(() => {
+        let active = true
+        setLoading(true)
+        getConsignmentOrderForSettlement(soId).then(res => {
+            if (!active) return
+            if (!res.success || !res.data) {
+                toast.error(res.error || 'Không tải được dữ liệu tất toán đơn ký gửi')
+                onClose()
+                return
+            }
+            setCtx(res.data)
+            if (res.data.internalWarehouses.length > 0) {
+                setReturnToWarehouseId(res.data.internalWarehouses[0].id)
+            }
+            setRows(res.data.lines.map(l => ({
+                ...l,
+                qtySold: 0,
+                qtyReturn: 0,
+            })))
+            setLoading(false)
+        })
+        return () => { active = false }
+    }, [soId, onClose])
+
+    const handleReturnAllRemaining = () => {
+        setRows(prev => prev.map(r => ({
+            ...r,
+            qtyReturn: Math.max(0, r.qtyAvailableInCsgWh - r.qtySold),
+        })))
+    }
+
+    const totalSoldBottles = rows.reduce((s, r) => s + Number(r.qtySold || 0), 0)
+    const totalReturnBottles = rows.reduce((s, r) => s + Number(r.qtyReturn || 0), 0)
+    const estimatedSalePreTax = rows.reduce((s, r) => {
+        const net = Number(r.qtySold || 0) * Number(r.unitPrice || 0) * (1 - Number(r.lineDiscountPct || 0) / 100)
+        return s + net
+    }, 0) * (1 - (ctx?.orderDiscount ?? 0) / 100)
+
+    const handleSubmit = async () => {
+        if (!ctx) return
+        if (totalSoldBottles === 0 && totalReturnBottles === 0) {
+            toast.error(isEn ? 'Enter sold and/or return quantity for at least 1 SKU' : 'Vui lòng nhập SL Đã Dùng hoặc SL Hoàn Về Kho cho ít nhất 1 sản phẩm')
+            return
+        }
+        for (const r of rows) {
+            if (r.qtySold + r.qtyReturn > r.qtyAvailableInCsgWh) {
+                toast.error(`SKU ${r.skuCode}: Tổng SL bán (${r.qtySold}) + hoàn (${r.qtyReturn}) vượt tồn kho ký gửi (${r.qtyAvailableInCsgWh})`)
+                return
+            }
+        }
+        if (totalReturnBottles > 0 && !returnToWarehouseId) {
+            toast.error(isEn ? 'Select destination internal warehouse for returned bottles' : 'Vui lòng chọn Kho Nội Bộ nhận hàng hoàn trả')
+            return
+        }
+
+        setSubmitting(true)
+        try {
+            const res = await settleConsignmentOrder({
+                consignmentSoId: ctx.soId,
+                returnToWarehouseId: totalReturnBottles > 0 ? returnToWarehouseId : undefined,
+                notes: notes.trim() || undefined,
+                lines: rows.map(r => ({
+                    productId: r.productId,
+                    vintage: r.vintage,
+                    qtySold: Number(r.qtySold || 0),
+                    qtyReturn: Number(r.qtyReturn || 0),
+                    unitPrice: Number(r.unitPrice || 0),
+                    lineDiscountPct: r.lineDiscountPct,
+                    vatRate: r.vatRate,
+                })),
+            })
+            if (!res.success) {
+                toast.error(res.error || 'Lỗi tất toán đơn ký gửi')
+            } else {
+                const msgParts: string[] = []
+                if (res.soNo) msgParts.push(`Đơn bán ${res.soNo}`)
+                if (res.returnTransferNo) msgParts.push(`Lệnh hoàn ${res.returnTransferNo}`)
+                toast.success(`Tất toán thành công: ${msgParts.join(' & ')}`)
+                onSuccess({ soId: res.soId, soNo: res.soNo, returnTransferNo: res.returnTransferNo })
+            }
+        } catch (err: any) {
+            toast.error(err.message)
+        } finally {
+            setSubmitting(false)
+        }
+    }
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 backdrop-blur-[2px]">
+            <div className="w-full max-w-4xl rounded-lg overflow-hidden shadow-2xl bg-slate-50 border border-slate-200 flex flex-col max-h-[92vh]">
+                <div className="flex items-center justify-between p-4 border-b border-slate-200 bg-white">
+                    <div className="flex items-center gap-2">
+                        <ClipboardCheck className="w-5 h-5 text-[#0E7490]" />
+                        <div>
+                            <h3 className="text-base font-bold text-slate-900">
+                                {isEn ? 'Settle Consignment Order (Bill Consumed & Return Unused)' : 'Tất Toán Đơn Ký Gửi (Chốt Bán Xuất HĐ & Lập Lệnh Hoàn Hàng)'}
+                            </h3>
+                            {ctx && (
+                                <p className="text-[11px] text-slate-500">
+                                    Đơn gốc <span className="font-mono font-bold text-[#0891B2]">{ctx.soNo}</span> · {ctx.customerName} · {ctx.consignmentWarehouseName}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                    <button onClick={onClose} className="p-1 hover:bg-slate-200 rounded text-slate-400 hover:text-slate-700 cursor-pointer"><X size={18} /></button>
+                </div>
+
+                {loading || !ctx ? (
+                    <div className="p-8 text-center text-xs text-slate-500">{isEn ? 'Loading consignment order...' : 'Đang tải thông tin đơn ký gửi...'}</div>
+                ) : (
+                    <div className="p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-white border border-slate-200">
+                            <span className="text-[11px] text-slate-600">
+                                {isEn
+                                    ? 'Consumed bottles generate 1 Standard Sales Order from the Consignment Warehouse (ready for VNPT/VAT invoice). Returned bottles generate a Return Order pending Warehouse count.'
+                                    : 'SL Đã Dùng sẽ tạo 1 Đơn Bán Hàng từ Kho Ký Gửi (đủ giá, chiết khấu, VAT để Kế toán xuất HĐ). SL Hoàn Về tạo lệnh thu hồi chờ Thủ kho kiểm đếm.'}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={handleReturnAllRemaining}
+                                className="px-2.5 py-1 text-[11px] font-bold rounded border border-cyan-300 bg-cyan-50 text-[#0E7490] hover:bg-cyan-100 cursor-pointer shrink-0"
+                            >
+                                {isEn ? 'Return All Remaining' : 'Hoàn toàn bộ phần chưa dùng'}
+                            </button>
+                        </div>
+
+                        <div className="rounded-lg overflow-x-auto border border-slate-200 bg-white">
+                            <table className="w-full text-left min-w-[680px]">
+                                <thead>
+                                    <tr className="bg-slate-50 text-slate-500 text-[11px] border-b border-slate-200">
+                                        <th className="p-2.5">{isEn ? 'Product / SKU' : 'Sản Phẩm / SKU'}</th>
+                                        <th className="p-2.5 text-center">{isEn ? 'Ordered' : 'SL Ký Gửi'}</th>
+                                        <th className="p-2.5 text-center">{isEn ? 'In CSG WH' : 'Tồn Kho KH'}</th>
+                                        <th className="p-2.5 text-center">{isEn ? 'Consumed (Bill)' : 'SL Đã Dùng'}</th>
+                                        <th className="p-2.5 text-center">{isEn ? 'Return to WH' : 'SL Hoàn Về'}</th>
+                                        <th className="p-2.5 text-right">{isEn ? 'Unit Price' : 'Đơn Giá (Đơn Gốc)'}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rows.map((r, idx) => {
+                                        const overLimit = r.qtySold + r.qtyReturn > r.qtyAvailableInCsgWh
+                                        return (
+                                            <tr key={`${r.productId}-${r.vintage ?? 'NV'}-${idx}`} className={`border-b border-slate-100 ${overLimit ? 'bg-rose-50/50' : ''}`}>
+                                                <td className="p-2.5">
+                                                    <div className="font-semibold text-slate-900">{r.productName}</div>
+                                                    <div className="text-[11px] text-slate-400 font-mono">
+                                                        {r.skuCode} {r.vintage ? `· Vintage ${r.vintage}` : ''}
+                                                        {r.lineDiscountPct > 0 ? ` · CK ${r.lineDiscountPct}%` : ''}
+                                                    </div>
+                                                </td>
+                                                <td className="p-2.5 text-center font-mono text-slate-600">{r.qtyOrdered}</td>
+                                                <td className="p-2.5 text-center font-mono font-bold text-[#0891B2]">{r.qtyAvailableInCsgWh}</td>
+                                                <td className="p-2.5 text-center">
+                                                    <input
+                                                        type="number"
+                                                        min={0}
+                                                        max={r.qtyAvailableInCsgWh}
+                                                        value={r.qtySold}
+                                                        onChange={e => setRows(prev => prev.map((item, i) => i === idx ? { ...item, qtySold: Math.max(0, Number(e.target.value)) } : item))}
+                                                        className="w-20 px-2 py-1 text-center font-bold font-mono rounded bg-white border border-emerald-300 text-emerald-800"
+                                                    />
+                                                </td>
+                                                <td className="p-2.5 text-center">
+                                                    <input
+                                                        type="number"
+                                                        min={0}
+                                                        max={r.qtyAvailableInCsgWh}
+                                                        value={r.qtyReturn}
+                                                        onChange={e => setRows(prev => prev.map((item, i) => i === idx ? { ...item, qtyReturn: Math.max(0, Number(e.target.value)) } : item))}
+                                                        className="w-20 px-2 py-1 text-center font-bold font-mono rounded bg-white border border-sky-300 text-sky-800"
+                                                    />
+                                                </td>
+                                                <td className="p-2.5 text-right">
+                                                    <input
+                                                        type="number"
+                                                        step={10000}
+                                                        value={r.unitPrice}
+                                                        onChange={e => setRows(prev => prev.map((item, i) => i === idx ? { ...item, unitPrice: Math.max(0, Number(e.target.value)) } : item))}
+                                                        className="w-28 px-2 py-1 text-right font-mono font-bold rounded bg-white border border-slate-200 text-slate-900"
+                                                    />
+                                                </td>
+                                            </tr>
+                                        )
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {totalReturnBottles > 0 && (
+                                <div>
+                                    <label className="block font-semibold mb-1 text-slate-700">
+                                        {isEn ? 'Destination Internal Warehouse for Returns *' : 'Kho Nội Bộ Nhận Hàng Hoàn *'}
+                                    </label>
+                                    <select
+                                        value={returnToWarehouseId}
+                                        onChange={e => setReturnToWarehouseId(e.target.value)}
+                                        className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900"
+                                    >
+                                        {ctx.internalWarehouses.map(wh => (
+                                            <option key={wh.id} value={wh.id}>{wh.code} — {wh.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
+                            <div className={totalReturnBottles > 0 ? '' : 'sm:col-span-2'}>
+                                <label className="block font-semibold mb-1 text-slate-700">
+                                    {isEn ? 'Settlement Notes' : 'Ghi Chú Tất Toán'}
+                                </label>
+                                <input
+                                    type="text"
+                                    value={notes}
+                                    onChange={e => setNotes(e.target.value)}
+                                    placeholder={isEn ? 'Optional notes...' : 'Ghi chú đối soát (VD: Chốt tiệc 2 ngày, hoàn phần dư)...'}
+                                    className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="p-3.5 rounded-lg bg-white border border-slate-200 flex flex-wrap justify-between items-center gap-3">
+                            <div className="flex flex-wrap items-center gap-4">
+                                <div>
+                                    <span className="text-[10px] uppercase text-slate-500 block">{isEn ? 'To Bill (Sales Order)' : 'Xuất Đơn Bán'}</span>
+                                    <span className="font-mono font-bold text-sm text-[#15803D]">{totalSoldBottles} chai</span>
+                                </div>
+                                <div>
+                                    <span className="text-[10px] uppercase text-slate-500 block">{isEn ? 'To Return' : 'Lệnh Hoàn Về Kho'}</span>
+                                    <span className="font-mono font-bold text-sm text-[#0891B2]">{totalReturnBottles} chai</span>
+                                </div>
+                            </div>
+                            <div className="text-right">
+                                <span className="text-[10px] uppercase text-slate-500 block">{isEn ? 'Estimated Billing (Excl. VAT)' : 'Giá Trị Đơn Bán (Chưa VAT)'}</span>
+                                <span className="font-mono font-bold text-base text-slate-900">{formatCurrency(Math.round(estimatedSalePreTax))}</span>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-semibold cursor-pointer"
+                            >
+                                {isEn ? 'Cancel' : 'Hủy'}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={handleSubmit}
+                                className="px-5 py-2 rounded-lg font-bold text-white bg-[#0E7490] hover:bg-[#155E75] cursor-pointer disabled:opacity-50"
+                            >
+                                {submitting ? (isEn ? 'Processing...' : 'Đang xử lý...') : (isEn ? 'Confirm Settlement' : 'Xác Nhận Tất Toán')}
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    )
+}

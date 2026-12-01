@@ -98,6 +98,13 @@ export async function uploadDraftInvoiceToVnpt(soId: string) {
         return { success: false, error: 'Không tìm thấy đơn hàng trong hệ thống.' }
     }
 
+    if ((so as any).orderType === 'CONSIGNMENT') {
+        return {
+            success: false,
+            error: 'Đơn hàng Ký Gửi không thể xuất hóa đơn trực tiếp. Vui lòng vào phân hệ Ký Gửi để chốt bán tạo Đơn bán từ Kho Ký Gửi rồi xuất hóa đơn trên đơn bán đó.',
+        }
+    }
+
     if (BLOCKED_INVOICE_SO_STATUSES.has(so.status)) {
         return {
             success: false,

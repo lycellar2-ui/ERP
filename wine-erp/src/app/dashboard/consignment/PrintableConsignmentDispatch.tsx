@@ -10,12 +10,15 @@ export type ConsignmentDispatchLine = {
     vintage?: number | string | null
     unit?: string
     qtyTransferred: number
+    qtyReceived?: number
     notes?: string | null
 }
 
 export type ConsignmentDispatchData = {
     transferNo: string
     transferDate: string
+    isReturn?: boolean
+    status?: string
     fromWarehouseName: string
     fromWarehouseCode: string
     fromWarehouseAddress?: string | null
@@ -44,7 +47,10 @@ export default function PrintableConsignmentDispatch({ data, onClose }: Props) {
         window.print()
     }
 
+    const isReturn = Boolean(data.isReturn)
+    const showReceivedCol = isReturn && data.status === 'RECEIVED'
     const totalBottles = data.lines.reduce((sum, line) => sum + Number(line.qtyTransferred || 0), 0)
+    const totalReceivedBottles = data.lines.reduce((sum, line) => sum + Number(line.qtyReceived || 0), 0)
 
     const dateObj = new Date(data.transferDate || Date.now())
     const dayStr = dateObj.getDate().toString().padStart(2, '0')
@@ -105,10 +111,10 @@ export default function PrintableConsignmentDispatch({ data, onClose }: Props) {
                     </button>
                     <div>
                         <h2 className="text-base font-extrabold text-slate-900">
-                            PHIẾU XUẤT KHO GỬI BÁN HÀNG KÝ GỬI (A4)
+                            {isReturn ? 'PHIẾU THU HỒI / HOÀN HÀNG KÝ GỬI (A4)' : 'PHIẾU XUẤT KHO GỬI BÁN HÀNG KÝ GỬI (A4)'}
                         </h2>
                         <p className="text-xs text-slate-500">
-                            Số lệnh: <span className="font-bold text-slate-800 font-mono">{data.transferNo}</span> — Khách nhận: {data.customerName}
+                            Số lệnh: <span className="font-bold text-slate-800 font-mono">{data.transferNo}</span> — {isReturn ? 'Khách hoàn:' : 'Khách nhận:'} {data.customerName}
                         </p>
                     </div>
                 </div>
@@ -119,7 +125,7 @@ export default function PrintableConsignmentDispatch({ data, onClose }: Props) {
                         className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-black text-xs rounded-lg flex items-center gap-1.5 transition shadow-2xs cursor-pointer active:scale-95"
                     >
                         <Printer className="w-4 h-4" />
-                        In Phiếu Xuất Kho (A4)
+                        {isReturn ? 'In Phiếu Thu Hồi (A4)' : 'In Phiếu Xuất Kho (A4)'}
                     </button>
                 </div>
             </div>
@@ -153,9 +159,13 @@ export default function PrintableConsignmentDispatch({ data, onClose }: Props) {
                 {/* Tiêu đề chính */}
                 <div className="text-center my-4 space-y-1">
                     <h1 className="text-lg font-extrabold uppercase tracking-wide">
-                        PHIẾU XUẤT KHO HÀNG GỬI BÁN ĐẠI LÝ / KÝ GỬI
+                        {isReturn ? 'PHIẾU THU HỒI / HOÀN HÀNG KÝ GỬI VỀ KHO' : 'PHIẾU XUẤT KHO HÀNG GỬI BÁN ĐẠI LÝ / KÝ GỬI'}
                     </h1>
-                    <p className="text-[11px] italic font-semibold">(Kiêm vận chuyển nội bộ — Không thu tiền / Không xuất hóa đơn VAT)</p>
+                    <p className="text-[11px] italic font-semibold">
+                        {isReturn
+                            ? '(Kiêm biên bản kiểm đếm & bàn giao nhập lại kho nội bộ)'
+                            : '(Kiêm vận chuyển nội bộ — Không thu tiền / Không xuất hóa đơn VAT)'}
+                    </p>
                     <p className="text-xs italic">
                         Ngày {dayStr} tháng {monthStr} năm {yearStr}
                     </p>
@@ -164,15 +174,23 @@ export default function PrintableConsignmentDispatch({ data, onClose }: Props) {
                 {/* Thông tin luân chuyển */}
                 <div className="text-xs space-y-1.5 mb-4 border border-black p-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div>- Kho xuất hàng: <span className="font-bold">{data.fromWarehouseName}</span> ({data.fromWarehouseCode})</div>
-                        <div>- Kho nhận hàng ký gửi: <span className="font-bold">{data.toWarehouseName}</span> ({data.toWarehouseCode})</div>
+                        <div>
+                            - {isReturn ? 'Kho hoàn hàng (Kho ký gửi)' : 'Kho xuất hàng'}: <span className="font-bold">{data.fromWarehouseName}</span> ({data.fromWarehouseCode})
+                        </div>
+                        <div>
+                            - {isReturn ? 'Kho nhận hàng hoàn (Kho nội bộ)' : 'Kho nhận hàng ký gửi'}: <span className="font-bold">{data.toWarehouseName}</span> ({data.toWarehouseCode})
+                        </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div>- Khách hàng nhận ký gửi: <span className="font-bold">{data.customerName}</span> ({data.customerCode})</div>
-                        <div>- Địa điểm giao hàng: {data.toWarehouseAddress || data.customerAddress || 'Tại điểm kinh doanh của đối tác'}</div>
+                        <div>
+                            - {isReturn ? 'Khách hàng hoàn trả' : 'Khách hàng nhận ký gửi'}: <span className="font-bold">{data.customerName}</span> ({data.customerCode})
+                        </div>
+                        <div>
+                            - {isReturn ? 'Điểm thu hồi' : 'Địa điểm giao hàng'}: {(isReturn ? data.fromWarehouseAddress : data.toWarehouseAddress) || data.customerAddress || 'Tại điểm kinh doanh của đối tác'}
+                        </div>
                     </div>
                     {data.notes && (
-                        <div>- Lý do xuất kho / Ghi chú: <span className="italic">{data.notes}</span></div>
+                        <div>- {isReturn ? 'Lý do thu hồi / Ghi chú' : 'Lý do xuất kho / Ghi chú'}: <span className="italic">{data.notes}</span></div>
                     )}
                 </div>
 
@@ -186,15 +204,18 @@ export default function PrintableConsignmentDispatch({ data, onClose }: Props) {
                                 <th className="border border-black p-1.5">Tên Hàng Hóa, Quy Cách (Rượu Vang)</th>
                                 <th className="border border-black p-1.5 w-16 text-center">Niên Vụ</th>
                                 <th className="border border-black p-1.5 w-14 text-center">ĐVT</th>
-                                <th className="border border-black p-1.5 w-24 text-center">Số Lượng Xuất</th>
+                                <th className="border border-black p-1.5 w-24 text-center">{isReturn ? 'SL Dự Kiến Hoàn' : 'Số Lượng Xuất'}</th>
+                                {showReceivedCol && (
+                                    <th className="border border-black p-1.5 w-24 text-center">SL Thực Nhận</th>
+                                )}
                                 <th className="border border-black p-1.5 w-32 text-center">Ghi Chú</th>
                             </tr>
                         </thead>
                         <tbody>
                             {data.lines.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7} className="border border-black p-4 text-center italic text-slate-500">
-                                        Không có mặt hàng nào trong phiếu xuất.
+                                    <td colSpan={showReceivedCol ? 8 : 7} className="border border-black p-4 text-center italic text-slate-500">
+                                        Không có mặt hàng nào trong phiếu.
                                     </td>
                                 </tr>
                             ) : (
@@ -208,6 +229,11 @@ export default function PrintableConsignmentDispatch({ data, onClose }: Props) {
                                         <td className="border border-black p-1 text-center font-bold font-mono">
                                             {Number(line.qtyTransferred).toLocaleString('vi-VN')}
                                         </td>
+                                        {showReceivedCol && (
+                                            <td className="border border-black p-1 text-center font-bold font-mono">
+                                                {Number(line.qtyReceived ?? 0).toLocaleString('vi-VN')}
+                                            </td>
+                                        )}
                                         <td className="border border-black p-1 text-left text-[11px] italic">
                                             {line.notes || ''}
                                         </td>
@@ -223,6 +249,11 @@ export default function PrintableConsignmentDispatch({ data, onClose }: Props) {
                                 <td className="border border-black p-1.5 text-center font-mono text-sm">
                                     {totalBottles.toLocaleString('vi-VN')}
                                 </td>
+                                {showReceivedCol && (
+                                    <td className="border border-black p-1.5 text-center font-mono text-sm">
+                                        {totalReceivedBottles.toLocaleString('vi-VN')}
+                                    </td>
+                                )}
                                 <td className="border border-black p-1.5"></td>
                             </tr>
                         </tbody>
@@ -231,7 +262,7 @@ export default function PrintableConsignmentDispatch({ data, onClose }: Props) {
 
                 <div className="print-keep-together break-inside-avoid print:break-inside-avoid">
                     <div className="text-xs italic mb-8">
-                        * Số lượng xuất kho (viết bằng chữ): ............................................................................................................ chai.
+                        * {isReturn ? 'Số lượng thực nhận nhập kho (viết bằng chữ)' : 'Số lượng xuất kho (viết bằng chữ)'}: ............................................................................................................ chai.
                     </div>
 
                     {/* 4 Chữ ký */}
@@ -245,8 +276,8 @@ export default function PrintableConsignmentDispatch({ data, onClose }: Props) {
                             </div>
 
                             <div className="space-y-1">
-                                <div className="font-extrabold uppercase text-[10px]">THỦ KHO XUẤT</div>
-                                <div className="text-[10px] italic">(Ký, họ tên)</div>
+                                <div className="font-extrabold uppercase text-[10px]">{isReturn ? 'BÊN HOÀN TRẢ (KHÁCH HÀNG)' : 'THỦ KHO XUẤT'}</div>
+                                <div className="text-[10px] italic">{isReturn ? '(Ký, đóng dấu, họ tên)' : '(Ký, họ tên)'}</div>
                                 <div className="h-16"></div>
                                 <div className="font-bold">...........................</div>
                             </div>
@@ -259,8 +290,8 @@ export default function PrintableConsignmentDispatch({ data, onClose }: Props) {
                             </div>
 
                             <div className="space-y-1">
-                                <div className="font-extrabold uppercase text-[10px]">BÊN NHẬN KÝ GỬI</div>
-                                <div className="text-[10px] italic">(Ký, đóng dấu, họ tên)</div>
+                                <div className="font-extrabold uppercase text-[10px]">{isReturn ? 'THỦ KHO NHẬN & KIỂM ĐẾM' : 'BÊN NHẬN KÝ GỬI'}</div>
+                                <div className="text-[10px] italic">{isReturn ? '(Ký, họ tên)' : '(Ký, đóng dấu, họ tên)'}</div>
                                 <div className="h-16"></div>
                                 <div className="font-bold">...........................</div>
                             </div>

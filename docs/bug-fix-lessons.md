@@ -4719,3 +4719,30 @@ Qua đợt kiểm tra chuyên sâu toàn bộ 38 routes và tất cả component
 
 ### Bài học
 > **RULE 164: Trước khi kết luận một bản sửa đã lên production, PHẢI xác minh trực tiếp bằng HTTP response/route mới trên domain thật (`lyscellars.io.vn`). Không bao giờ thêm cron thứ 3 hoặc lịch `< 1 ngày` vào `wine-erp/vercel.json` trên gói Hobby; và với in phiếu A4 ổn định đa trình duyệt (Cốc Cốc/Chrome/Edge), ưu tiên route HTML độc lập `/api/export/...` kèm fallback iframe full-A4.**
+
+---
+
+## BUG-165: Lỗi Schema SalesOrderLine, Hardcode Giá 500k, Thiếu COGS & Thiếu Luồng Hoàn Hàng Ký Gửi
+
+**Ngày:** 2026-12-01
+**Severity:** High — Gãy luồng chốt bán ký gửi (crash runtime Prisma) & thiếu luồng hoàn hàng ký gửi ngắn/dài hạn
+
+### Triệu chứng
+- Hàm `sellFromConsignmentWarehouse()` truyền field không tồn tại trong schema `SalesOrderLine` (`qtyAllocated`, `lineTotal`) qua biến `lineData: any[]` nên TypeScript không bắt được, gây lỗi runtime khi tạo `SalesOrder` từ kho ký gửi.
+- UI `CreateConsignmentSaleModal` hardcode đơn giá mặc định `500,000đ` thay vì kế thừa đơn giá từ Đơn Ký Gửi gốc / Bảng giá.
+- `sellFromConsignmentWarehouse()` không tạo `DeliveryOrder`, không sinh bút toán giá vốn COGS (`632/156`) dù bước xuất DO ký gửi ban đầu đã bỏ qua COGS, không đồng bộ `ConsignmentStock`, và tự động tạo `ARInvoice` nội bộ (`CSG-INV-`) thay vì để Kế toán xuất hóa đơn VAT / VNPT trực tiếp trên Đơn bán chuẩn.
+- `createARInvoiceForSO()` và `uploadDraftInvoiceToVnpt()` chưa chặn xuất hóa đơn trực tiếp lên đơn `CONSIGNMENT`.
+- Chưa có luồng Hoàn Hàng Ký Gửi (tạo lệnh `TH-` → Thủ kho kiểm đếm thực nhận & nhập lại kệ kho nội bộ) cho case ký gửi ngắn hạn 1–5 ngày.
+
+### Nguyên nhân gốc
+1. Khai báo `const lineData: any[] = []` che khuất kiểm tra type của `prisma.salesOrder.create` đối với `SalesOrderLine`.
+2. Luồng ký gửi ban đầu mới hoàn thiện chiều xuất đi (`INTERNAL` → `CONSIGNMENT`), chưa đóng vòng hoàn hàng (`CONSIGNMENT` → `INTERNAL`) và tất toán theo chuẩn xuất 1 Đơn bán hàng (`STANDARD` + `DO` + `COGS`) từ kho ký gửi.
+
+### Cách fix
+1. Sửa `sellFromConsignmentWarehouse()` dùng đúng các field hợp lệ của `SalesOrderLine` (`productId`, `qtyOrdered`, `unitPrice`, `priceSource`, `lineDiscountPct`, `vatRate`, `vintage`), tạo kèm `DeliveryOrder` (`DELIVERED`), gọi `generateDeliveryOrderCOGSJournal()`, cập nhật `ConsignmentStock` và bỏ tạo `ARInvoice` tự động để Kế toán xuất HĐ trên SO tại `/dashboard/sales?soId=<id>`.
+2. Thêm `getConsignmentStockWithPrices()` kế thừa đơn giá/chiết khấu/VAT từ Đơn Ký Gửi gần nhất hoặc Bảng giá.
+3. Bổ sung trọn bộ luồng Hoàn Hàng Ký Gửi (`createConsignmentReturn`, `getConsignmentReturnDetail`, `confirmConsignmentReturnReceipt`, `cancelConsignmentReturn`), in phiếu thu hồi A4 và Tất Toán 1-Chạm (`settleConsignmentOrder`).
+4. Chặn xuất hóa đơn trực tiếp lên SO `CONSIGNMENT` ở cả `createARInvoiceForSO()` và `uploadDraftInvoiceToVnpt()`.
+
+### Bài học
+> **RULE 165: Tuyệt đối không dùng `: any[]` cho payload `prisma.<model>.create({ data: { lines: { create: ... } } })` — luôn dùng kiểu tường minh để TypeScript bắt ngay field sai schema. Mọi xuất bán từ Kho Ký Gửi phải đi qua cặp `SalesOrder (STANDARD)` + `DeliveryOrder` + `generateDeliveryOrderCOGSJournal()` để đồng bộ giá vốn 632/156 và xuất hóa đơn VNPT chuẩn.**

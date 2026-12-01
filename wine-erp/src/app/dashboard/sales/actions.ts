@@ -3703,6 +3703,10 @@ export async function createARInvoiceForSO(
         })
         if (!so) return { success: false, error: 'Đơn hàng không tồn tại' }
 
+        if ((so as any).orderType === 'CONSIGNMENT') {
+            return { success: false, error: 'Đơn hàng Ký Gửi không thể xuất hóa đơn trực tiếp. Vui lòng vào phân hệ Ký Gửi để chốt bán tạo Đơn bán từ Kho Ký Gửi rồi xuất hóa đơn trên đơn bán đó.' }
+        }
+
         if (so.isInvoiceExempt) {
             return { success: false, error: `Đơn hàng ${so.soNo} đã được đánh dấu miễn xuất hóa đơn VAT. Vui lòng hủy đánh dấu trước khi xuất hóa đơn.` }
         }
