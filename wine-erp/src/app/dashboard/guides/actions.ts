@@ -157,6 +157,7 @@ export async function createVideoGuideAction(input: {
         })
 
         revalidatePath('/dashboard/guides')
+        revalidatePath('/hdsd')
 
         return {
             success: true,
@@ -224,6 +225,7 @@ export async function updateVideoGuideAction(
         })
 
         revalidatePath('/dashboard/guides')
+        revalidatePath('/hdsd')
         return { success: true }
     } catch (err: any) {
         console.error('[Guides] updateVideoGuideAction error:', err)
@@ -251,6 +253,7 @@ export async function deleteVideoGuideAction(
 
         await prisma.videoGuide.delete({ where: { id } })
         revalidatePath('/dashboard/guides')
+        revalidatePath('/hdsd')
 
         return { success: true }
     } catch (err: any) {

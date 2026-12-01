@@ -80,9 +80,20 @@ export async function middleware(request: NextRequest) {
         request.nextUrl.pathname.startsWith('/portal') ||
         request.nextUrl.pathname.startsWith('/partner-login')
     const isApiPath = request.nextUrl.pathname.startsWith('/api')
-    const isPublicApi = request.nextUrl.pathname.startsWith('/api/telegram') || 
+    let decodedPathname = request.nextUrl.pathname
+    try {
+        decodedPathname = decodeURIComponent(request.nextUrl.pathname)
+    } catch {
+        // Keep raw pathname on malformed URI encoding
+    }
+    const isPublicVideoGuide =
+        request.nextUrl.pathname.startsWith('/api/r2-file/video-guides/') &&
+        !request.nextUrl.pathname.includes('..') &&
+        !decodedPathname.includes('..')
+    const isPublicApi = request.nextUrl.pathname.startsWith('/api/telegram') ||
                         request.nextUrl.pathname.startsWith('/api/cron') ||
-                        request.nextUrl.pathname.startsWith('/api/export/quotation-pdf')
+                        request.nextUrl.pathname.startsWith('/api/export/quotation-pdf') ||
+                        isPublicVideoGuide
 
     // Determine if we need to verify auth session in the middleware
     // Check auth for protected routes (non-public, non-agency, non-public-api)
