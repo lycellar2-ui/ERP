@@ -89,6 +89,13 @@ interface StageSection {
     screenshots: ScreenshotItem[]
 }
 
+interface ModuleReferenceTable {
+    title: string
+    subtitle: string
+    columns: string[]
+    rows: string[][]
+}
+
 interface ModuleGuideSection {
     key: string
     extraScreenKeys?: string[]
@@ -100,6 +107,7 @@ interface ModuleGuideSection {
     iconName: 'overview' | 'master' | 'procurement' | 'sales' | 'warehouse' | 'finance' | 'system'
     summary: string
     steps: StepItem[]
+    referenceTable?: ModuleReferenceTable
     screenshots: ScreenshotItem[]
 }
 
@@ -209,44 +217,136 @@ const SCREENSHOTS = {
         caption: 'Báo Cáo Nhập Xuất Tồn Kho (NXT) đối soát Tồn Đầu Kỳ, Nhập, Xuất và Tồn Cuối Kỳ',
         alt: 'Báo cáo Nhập Xuất Tồn NXT',
     },
+    proposalsList: {
+        src: '/hdsd/screenshots/11-proposals-list.png',
+        caption: 'Danh sách Tờ Trình — Đề Xuất theo dõi trạng thái duyệt 3 cấp (TP → KT → CEO)',
+        alt: 'Màn hình danh sách Tờ Trình — Đề Xuất',
+    },
+    proposalsCreate: {
+        src: '/hdsd/screenshots/12-proposals-create-modal.png',
+        caption: 'Drawer Tạo Tờ Trình Mới cho phép chọn phân loại (18 loại chuẩn) & mức ưu tiên',
+        alt: 'Drawer tạo tờ trình mới',
+    },
+    paymentRequests: {
+        src: '/hdsd/screenshots/13-payment-requests-list.png',
+        caption: 'Quản lý Đề Nghị Thanh Toán đa cấp theo hạng mục chi phí & ngân sách',
+        alt: 'Màn hình Đề Nghị Thanh Toán và Ngân Sách',
+    },
 }
 
 const MODULE_SECTIONS: ModuleGuideSection[] = [
     {
         key: 'overview',
         code: 'OVW / APR',
-        title: 'Tổng Quan & Tờ Trình — Phê Duyệt',
-        subtitle: 'Theo dõi điều hành, khởi tạo Tờ trình đề xuất và xử lý Phê duyệt tập trung',
+        title: 'Tổng Quan & Tờ Trình — Phê Duyệt (18 Loại)',
+        subtitle: 'Hướng dẫn đầy đủ 3 nhóm Tờ trình, luồng duyệt 3 cấp (TP → Kế Toán → CEO) & xử lý trả lại',
         routeLabel: '/dashboard → /dashboard/proposals',
-        roleBadges: ['CEO / BOD', 'Quản Lý', 'Sale Admin', 'Nhân Sự'],
+        roleBadges: ['CEO / BOD', 'Trưởng Phòng', 'Kế Toán', 'Sales'],
         iconName: 'overview',
         summary:
-            'Phân hệ Tổng Quan & Tờ Trình giúp ban điều hành nắm chỉ số doanh thu/tồn kho theo thời gian thực và thống nhất luồng lập Tờ trình đề xuất chính sách, phê duyệt đa cấp trên cùng một trung tâm duyệt.',
+            'Phân hệ Tờ Trình — Đề Xuất (/dashboard/proposals) là cổng trình duyệt điện tử cho toàn bộ 18 loại đề xuất nghiệp vụ (Giá & KM, Rượu mẫu Tasting / Trade Visit, Ngân sách, Hợp đồng & Hành chính) trước khi kích hoạt chính sách giá hoặc xuất hàng.',
         steps: [
             {
                 stepNo: '1',
-                title: 'Lập Tờ Trình — Đề Xuất (Proposal)',
-                actor: 'Sales / Bộ phận đề xuất',
-                screenPath: 'Tổng Quan → Tờ Trình — Đề Xuất',
+                title: 'Chọn Đúng Loại Tờ Trình Trong 3 Nhóm Nghiệp Vụ (18 Loại)',
+                actor: 'Sales / Người Đề Xuất',
+                screenPath: 'Tổng Quan → Tờ Trình → + Tạo Tờ Trình',
                 details: [
-                    'Mở phân hệ Tờ Trình — Đề Xuất (/dashboard/proposals), bấm tạo mới tờ trình.',
-                    'Chọn đối tượng khách hàng / phạm vi áp dụng, điền rõ cơ chế ưu đãi hoặc đề xuất ngân sách.',
-                    'Đính kèm tài liệu chứng minh nếu có và bấm Gửi Phê Duyệt để chuyển cho cấp quản lý.',
+                    'Nhóm A — Cơ chế Giá & Khuyến Mãi (Level 2 → 4): Chọn PRICE_ADJUSTMENT (Level 2: Giảm % toàn kho cho khách), SPECIAL_PRICE (Level 3: Giá riêng từng chai/SKU), hoặc PROMOTION_CAMPAIGN (Level 4: CTKM Mua X Tặng Y).',
+                    'Nhóm B — Rượu Mẫu, Tasting, Sự Kiện & Đào Tạo: Chọn TASTING (Thử rượu / Hàng mẫu), TRADE_VISIT (Thăm nhiều điểm khách hàng — hỗ trợ tạo hàng loạt Draft SO sau duyệt), INTERNAL_TRAINING (Đào tạo nội bộ), hoặc SPECIAL_EVENT (Sự kiện).',
+                    'Nhóm C — Ngân Sách, Hợp Đồng & Hành Chính (11 loại): Xin ngân sách, Mua sắm TSCĐ (CAPEX), NCC mới, Sản phẩm mới, Thay đổi quy trình, Tuyển dụng, Lịch thanh toán, Gia hạn giấy phép, Ký hợp đồng, Xóa nợ khó đòi, Khác.',
                 ],
+                callout: {
+                    type: 'tip',
+                    title: 'Phân biệt nhanh Tờ Trình TASTING vs TRADE_VISIT vs Đề Nghị Thanh Toán',
+                    text: 'Xin xuất chai rượu mẫu đi thử hoặc tổ chức tiệc/sự kiện: tạo Tờ Trình (TASTING / TRADE_VISIT / SPECIAL_EVENT). Yêu cầu chuyển khoản tiền hàng NCC, thuế NK hoặc tạm ứng chi tiền mặt: tạo tại Đề Nghị Thanh Toán (/dashboard/payment-requests).',
+                },
             },
             {
                 stepNo: '2',
-                title: 'Xử Lý Hàng Chờ Phê Duyệt (Approval Queue)',
-                actor: 'Quản Lý / Sale Admin / CEO',
-                screenPath: 'Trung Tâm Duyệt / Đơn Bán Hàng / Giá Đặc Biệt',
+                title: 'Điền Thông Tin, Mức Ưu Tiên & Gửi Trình Duyệt',
+                actor: 'Người Tạo Tờ Trình',
+                screenPath: 'Drawer Tạo Tờ Trình Mới',
                 details: [
-                    'Mở danh sách chứng từ đang ở trạng thái Chờ Duyệt (Tờ trình, PO, Đơn hàng SO hoặc Giá đặc biệt).',
-                    'Kiểm tra nhanh thông số margin, hạn mức công nợ khách hàng và lịch sử duyệt.',
-                    'Bấm Phê Duyệt (1 chạm đối với Sale Admin trên SO) hoặc Từ Chối kèm lý do để người tạo điều chỉnh.',
+                    'Chọn đúng Loại Tờ Trình và Mức độ ưu tiên (Thấp / Bình thường / Cao / Khẩn cấp), nhập Tiêu đề (hỗ trợ song ngữ Việt - Anh), Nội dung chi tiết, Lý do & Kết quả kỳ vọng.',
+                    'Với tờ trình Giá / Tasting / Trade Visit: chọn Khách hàng và danh sách SKU rượu đính kèm ngay trong form; với tờ trình Ngân sách: nhập Giá trị đề xuất (VNĐ) & Hạn xử lý.',
+                    'Bấm "Lưu Bản Nháp" nếu cần bổ sung thêm số liệu, hoặc bấm "Gửi Trình" để đẩy tờ trình vào hàng chờ phê duyệt.',
+                ],
+            },
+            {
+                stepNo: '3',
+                title: 'Luồng Phê Duyệt 3 Cấp (TP → Kế Toán → CEO) & Xử Lý Trả Lại',
+                actor: 'Trưởng Phòng (L1) → Kế Toán (L2) → CEO (L3)',
+                screenPath: 'Danh Sách Tờ Trình → Nút Duyệt / Trả Lại / Từ Chối',
+                details: [
+                    'Sau khi gửi, tờ trình đi tuần tự theo ma trận cấp duyệt mặc định của từng loại: Đã trình (SUBMITTED) → TP Duyệt (APPROVED_L1) → KT Duyệt (APPROVED_L2) → CEO Duyệt (APPROVED).',
+                    'Trạng thái "Chờ bạn duyệt" màu vàng giúp từng cấp lọc ngay tờ trình đến lượt mình xử lý để bấm Duyệt nhanh.',
+                    'Nếu bị Trả lại (RETURNED) kèm ghi chú yêu cầu chỉnh sửa: Người tạo mở lại chính tờ trình đó để sửa và gửi trình lại từ đầu (KHÔNG cần tạo tờ trình mới trùng mã). Nếu bị Từ chối (REJECTED), hồ sơ kết thúc.',
+                ],
+                callout: {
+                    type: 'warning',
+                    title: 'Lưu ý sửa tờ trình bị Trả lại',
+                    text: 'Chỉ các tờ trình ở trạng thái Bản nháp (DRAFT) hoặc Trả lại (RETURNED) mới được phép chỉnh sửa nội dung. Tờ trình đã duyệt cần hủy/lập tờ trình điều chỉnh bổ sung.',
+                },
+            },
+            {
+                stepNo: '4',
+                title: 'Kích Hoạt Chính Sách & Tạo Đơn Hàng Sau Khi CEO Duyệt',
+                actor: 'Hệ Thống & Sales / Sale Admin',
+                screenPath: 'Chi Tiết Tờ Trình Đã Duyệt → Bán Hàng (SO)',
+                details: [
+                    'Tờ trình Cơ chế Giá (Level 2/3/4) sau khi CEO Duyệt sẽ ghi nhận mức giá ưu đãi để áp dụng khi lên Đơn Bán Hàng (SO).',
+                    'Tờ trình TASTING / TRADE_VISIT sau khi CEO Duyệt cho phép khởi tạo trực tiếp Đơn Tasting hoặc sinh hàng loạt Draft SO theo từng khách hàng để Kho xuất Lệnh Giao Hàng (DO).',
                 ],
             },
         ],
-        screenshots: [],
+        referenceTable: {
+            title: 'Ma Trận 18 Loại Tờ Trình & Tuyến Phê Duyệt Mặc Định',
+            subtitle: 'Tra cứu nhanh phân nhóm loại tờ trình và các cấp duyệt tương ứng trên hệ thống',
+            columns: ['Nhóm Tờ Trình', 'Các Loại Cụ Thể', 'Cấp Duyệt Mặc Định', 'Kết Quả Sau Khi Duyệt'],
+            rows: [
+                [
+                    'Cơ chế Giá & KM (Level 2–4)',
+                    'Giá KH giảm % toàn kho (PRICE_ADJUSTMENT), Giá riêng từng mã (SPECIAL_PRICE), CTKM (PROMOTION_CAMPAIGN)',
+                    'L1 (TP) → L2 (KT) → L3 (CEO)',
+                    'Ghi nhận chính sách giá/KM áp dụng lên SO',
+                ],
+                [
+                    'Rượu Mẫu, Tasting & Sự Kiện',
+                    'Tasting thử rượu (TASTING), Trade Visit (TRADE_VISIT), Đào tạo nội bộ (INTERNAL_TRAINING), Sự kiện (SPECIAL_EVENT)',
+                    'L1 (TP) → L2 (KT) → L3 (CEO)',
+                    'Mở khóa tạo Đơn Tasting / Draft SO xuất kho mẫu',
+                ],
+                [
+                    'Ngân Sách & Đầu Tư Tài Sản',
+                    'Xin ngân sách (BUDGET_REQUEST), Mua sắm TSCĐ (CAPITAL_EXPENDITURE)',
+                    'L1 (TP) → L2 (KT) → L3 (CEO)',
+                    'Phê duyệt hạn mức chi, làm căn cứ Đề nghị TT',
+                ],
+                [
+                    'Thương Mại, Nhân Sự & Vận Hành',
+                    'NCC mới, Sản phẩm mới, Tuyển dụng, Khác',
+                    'L1 (TP Mua hàng/BP) → L3 (CEO)',
+                    'Cho phép mở mã NCC/SKU mới hoặc tuyển dụng',
+                ],
+                [
+                    'Hợp Đồng, Pháp Lý & Tài Chính',
+                    'Lịch thanh toán, Gia hạn giấy phép, Ký hợp đồng, Xóa nợ khó đòi',
+                    'L2 (KT Trưởng) → L3 (CEO)',
+                    'Xác nhận hiệu lực pháp lý / xử lý công nợ',
+                ],
+                [
+                    'Thay Đổi Quy Trình Hệ Thống',
+                    'Thay đổi quy trình / chính sách nội bộ (POLICY_CHANGE)',
+                    'L3 (Trực tiếp CEO duyệt)',
+                    'Ban hành áp dụng SOP / quy trình mới',
+                ],
+            ],
+        },
+        screenshots: [
+            { ...SCREENSHOTS.proposalsList, caption: 'Hình 1.1: Danh sách Tờ Trình — Đề Xuất với badge chờ duyệt & trạng thái 3 cấp' },
+            { ...SCREENSHOTS.proposalsCreate, caption: 'Hình 1.2: Drawer Tạo Tờ Trình Mới chọn loại tờ trình & mức ưu tiên' },
+        ],
     },
     {
         key: 'master-data',
@@ -436,17 +536,28 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
     },
     {
         key: 'finance',
-        code: 'FIN / NXT',
-        title: 'Tài Chính, Hóa Đơn VAT (VNPT) & Báo Cáo NXT',
-        subtitle: 'Kiểm soát chặn hóa đơn sai trên ký gửi, phát hành HĐĐT VNPT & khóa sổ Nhập Xuất Tồn',
-        routeLabel: '/dashboard/sales • /warehouse (NXT) • /finance',
-        roleBadges: ['Kế Toán', 'Thủ Kho', 'Sales'],
+        code: 'FIN / PR / NXT',
+        title: 'Tài Chính, Đề Nghị Thanh Toán, Hóa Đơn VAT & NXT',
+        subtitle: 'Lập & duyệt Đề nghị thanh toán đa cấp, chặn xuất HĐ sai trên ký gửi & khóa sổ NXT',
+        routeLabel: '/dashboard/payment-requests • /sales • /warehouse (NXT)',
+        roleBadges: ['Kế Toán', 'Trưởng Phòng', 'CEO / BOD', 'Thủ Kho'],
         iconName: 'finance',
         summary:
-            'Kế toán chỉ phát hành hóa đơn điện tử VNPT trên các Đơn Thương Mại (STANDARD SO) — bao gồm cả đơn bán được sinh ra từ bước Tất Toán Ký Gửi — và đối soát sổ Nhập Xuất Tồn cuối kỳ.',
+            'Quản lý trọn vẹn quy trình đề nghị thanh toán chi phí/tiền hàng (gắn chứng từ Cloudflare R2 & ngân sách), kiểm soát xuất hóa đơn điện tử VNPT đúng trên Đơn Thương Mại (STANDARD SO) và đối soát sổ Nhập Xuất Tồn cuối kỳ.',
         steps: [
             {
                 stepNo: '1',
+                title: 'Lập & Duyệt Đề Nghị Thanh Toán (Payment Request)',
+                actor: 'Nhân Sự Đề Xuất → TP (C1) → Kế Toán (C2) → CEO (C3)',
+                screenPath: 'Tài Chính → Đề Nghị Thanh Toán (/dashboard/payment-requests)',
+                details: [
+                    'Bấm "+ Lập Đề Nghị Mới", chọn đúng Nhóm Chi Phí (Tiền hàng NCC / Thuế NK & Logistics / Vận hành & Kho bãi / Tasting & Marketing / Tạm ứng - Hoàn ứng / Chi phí khác) và Đơn vị thụ hưởng.',
+                    'Kiểm tra thông tin Số tài khoản ngân hàng thụ hưởng, chọn pháp nhân chi (TA / LC), tải chứng từ PDF/ảnh hóa đơn lên Cloudflare R2 (tối đa 25MB).',
+                    'Phiếu đi theo luồng: Bản Nháp → Chờ TP Duyệt (C1) → Chờ Kế Toán (C2) → Chờ CEO (C3) → Đã Duyệt (Chờ Chi) → Đã Giải Ngân; hỗ trợ in mẫu đối chiếu A4 hoặc in phôi mẫu trắng.',
+                ],
+            },
+            {
+                stepNo: '2',
                 title: 'Xuất Hóa Đơn Điện Tử VNPT Trên STANDARD SO',
                 actor: 'Kế Toán',
                 screenPath: 'Bán Hàng → Chi tiết Đơn Hàng (STANDARD)',
@@ -456,7 +567,7 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
                 ],
             },
             {
-                stepNo: '2',
+                stepNo: '3',
                 title: 'Đối Soát Báo Cáo Nhập Xuất Tồn (NXT) Định Kỳ',
                 actor: 'Kế Toán & Thủ Kho',
                 screenPath: 'Kho Vận → Báo Cáo NXT',
@@ -467,8 +578,9 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
             },
         ],
         screenshots: [
-            { ...SCREENSHOTS.invoiceGuard, caption: 'Hình 6.1: Khóa chặn xuất hóa đơn trực tiếp trên Đơn Ký Gửi' },
-            { ...SCREENSHOTS.nxt, caption: 'Hình 6.2: Báo cáo Nhập Xuất Tồn (NXT) cập nhật thời gian thực' },
+            { ...SCREENSHOTS.paymentRequests, caption: 'Hình 6.1: Màn hình Đề Nghị Thanh Toán & kiểm soát ngân sách theo hạng mục' },
+            { ...SCREENSHOTS.invoiceGuard, caption: 'Hình 6.2: Khóa chặn xuất hóa đơn trực tiếp trên Đơn Ký Gửi' },
+            { ...SCREENSHOTS.nxt, caption: 'Hình 6.3: Báo cáo Nhập Xuất Tồn (NXT) cập nhật thời gian thực' },
         ],
     },
     {
@@ -1059,6 +1171,13 @@ export function HdsdClient({ videos }: { videos: PublicVideoGuide[] }) {
                 mod.routeLabel,
                 ...mod.roleBadges,
                 ...mod.steps.flatMap((s) => [s.title, s.actor, s.screenPath, ...s.details]),
+                ...(mod.referenceTable
+                    ? [
+                          mod.referenceTable.title,
+                          mod.referenceTable.subtitle,
+                          ...mod.referenceTable.rows.flat(),
+                      ]
+                    : []),
                 ...vids.flatMap((v) => [v.title, v.description ?? '', v.fileName]),
             ]
                 .join(' ')
@@ -1185,7 +1304,7 @@ export function HdsdClient({ videos }: { videos: PublicVideoGuide[] }) {
                             <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5">
                                 <div className="text-[11px] font-medium text-[#64748B] uppercase">Kho tài nguyên hiện có</div>
                                 <div className="mt-0.5 text-xs font-semibold text-[#0F172A]">
-                                    7 Phân hệ • {videos.length} Video Clip • 10 Ảnh Thực Tế
+                                    7 Phân hệ • {videos.length} Video Clip • 13 Ảnh Thực Tế
                                 </div>
                             </div>
                         </div>
@@ -1520,6 +1639,53 @@ export function HdsdClient({ videos }: { videos: PublicVideoGuide[] }) {
                                                     </div>
                                                 ))}
                                             </div>
+
+                                            {/* Reference Table (if present) */}
+                                            {mod.referenceTable && (
+                                                <div className="space-y-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                                                    <div>
+                                                        <h4 className="text-sm font-bold text-[#0F172A]">
+                                                            {mod.referenceTable.title}
+                                                        </h4>
+                                                        <p className="mt-0.5 text-xs text-[#64748B]">
+                                                            {mod.referenceTable.subtitle}
+                                                        </p>
+                                                    </div>
+                                                    <div className="overflow-x-auto rounded-lg border border-[#E2E8F0] bg-white">
+                                                        <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+                                                            <thead>
+                                                                <tr className="border-b border-[#E2E8F0] bg-[#F1F5F9] text-[#334155]">
+                                                                    {mod.referenceTable.columns.map((col) => (
+                                                                        <th key={col} className="px-3 py-2 font-semibold">
+                                                                            {col}
+                                                                        </th>
+                                                                    ))}
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody className="divide-y divide-[#E2E8F0] text-[#334155]">
+                                                                {mod.referenceTable.rows.map((row, rIdx) => (
+                                                                    <tr key={rIdx} className="hover:bg-[#F8FAFC]">
+                                                                        {row.map((cell, cIdx) => (
+                                                                            <td
+                                                                                key={cIdx}
+                                                                                className={`px-3 py-2 align-top ${
+                                                                                    cIdx === 0
+                                                                                        ? 'font-semibold text-[#0F172A]'
+                                                                                        : cIdx === 2
+                                                                                        ? 'font-medium text-[#0E7490]'
+                                                                                        : ''
+                                                                                }`}
+                                                                            >
+                                                                                {cell}
+                                                                            </td>
+                                                                        ))}
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            )}
 
                                             {/* Block C: Screenshots */}
                                             {mod.screenshots.length > 0 && (

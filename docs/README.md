@@ -245,4 +245,4 @@ docs/
 6. **Schema change** → Cập nhật `architecture/database-schema.md`
 
 ---
-*Last updated: 2026-12-01 | Wine ERP v12.62 - Public /hdsd Dual-View Guide (Module Clips, Screenshots & Steps) Synced with 14 R2 Tutorial Videos*
+*Last updated: 2026-12-01 | Wine ERP v12.63 - Detailed Proposals (18 Categories/3-Level Approval) & Payment Requests Guides on /hdsd (13 Redacted Screenshots)*
