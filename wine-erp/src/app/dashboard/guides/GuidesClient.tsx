@@ -3,7 +3,8 @@
 import { useState, useMemo, useRef } from 'react'
 import {
     PlayCircle, Upload, Trash2, Pencil, Film, Clock,
-    HardDrive, Layers, CheckCircle2, EyeOff, Plus
+    HardDrive, Layers, CheckCircle2, EyeOff, Plus,
+    ExternalLink, Copy, Check
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -93,6 +94,7 @@ export function GuidesClient({ initialGuides, canManage }: GuidesClientProps) {
     const [selectedScreen, setSelectedScreen] = useState<string>('ALL')
     const [searchQuery, setSearchQuery] = useState('')
     const [activeVideoId, setActiveVideoId] = useState<string | null>(initialGuides[0]?.id ?? null)
+    const [copiedPublicLink, setCopiedPublicLink] = useState(false)
 
     // Upload / Edit Modal state
     const [isModalOpen, setIsModalOpen] = useState(false)
@@ -338,12 +340,42 @@ export function GuidesClient({ initialGuides, canManage }: GuidesClientProps) {
                         : 'Thư viện video hướng dẫn thao tác chia theo từng màn hình ERP, phát trực tiếp từ Cloudflare R2.'
                 }
                 actions={
-                    canManage ? (
-                        <Button size="sm" onClick={openUploadModal}>
-                            <Upload size={14} aria-hidden />
-                            <span>{isEn ? 'Upload Video to R2' : 'Tải Video Lên R2'}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => window.open('/hdsd', '_blank', 'noopener,noreferrer')}
+                        >
+                            <ExternalLink size={14} aria-hidden />
+                            <span>{isEn ? 'Full-Flow User Guide (/hdsd)' : 'HDSD Full Luồng (/hdsd)'}</span>
                         </Button>
-                    ) : undefined
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={async () => {
+                                const shareUrl = 'https://www.lyscellars.io.vn/hdsd'
+                                try {
+                                    await navigator.clipboard.writeText(shareUrl)
+                                    setCopiedPublicLink(true)
+                                    toast.success(
+                                        isEn ? `Copied public link: ${shareUrl}` : `Đã sao chép link HDSD: ${shareUrl}`
+                                    )
+                                    setTimeout(() => setCopiedPublicLink(false), 2000)
+                                } catch {
+                                    toast.error(isEn ? 'Could not copy link' : 'Không thể sao chép link')
+                                }
+                            }}
+                        >
+                            {copiedPublicLink ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+                            <span>{copiedPublicLink ? (isEn ? 'Copied' : 'Đã Copy') : (isEn ? 'Copy HDSD Link' : 'Copy Link HDSD')}</span>
+                        </Button>
+                        {canManage && (
+                            <Button size="sm" onClick={openUploadModal}>
+                                <Upload size={14} aria-hidden />
+                                <span>{isEn ? 'Upload Video to R2' : 'Tải Video Lên R2'}</span>
+                            </Button>
+                        )}
+                    </div>
                 }
             />
 

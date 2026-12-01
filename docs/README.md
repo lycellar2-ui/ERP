@@ -54,7 +54,7 @@
 |---|---|
 | **Prisma models** | 156 |
 | **Prisma enums** | 96 |
-| **Dashboard routes** | 39 folders (47 page routes; 54 total app routes) |
+| **Dashboard routes** | 39 folders (47 page routes; 55 total app routes) |
 | **Server Action files** | 65 files |
 | **Module spec files** | 33 files |
 | **Sidebar nav items** | 42 items (7 groups + footer guides) |
@@ -245,4 +245,4 @@ docs/
 6. **Schema change** → Cập nhật `architecture/database-schema.md`
 
 ---
-*Last updated: 2026-12-01 | Wine ERP v12.60 - Complete Consignment Return, 1-Click Settlement & Standard SO Billing*
+*Last updated: 2026-12-01 | Wine ERP v12.61 - Public Full-Flow User Guide (/hdsd) with Redacted Screenshots & Guides Module Link*

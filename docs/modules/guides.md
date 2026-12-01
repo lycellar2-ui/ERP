@@ -16,3 +16,8 @@
 3. **Upload & Quản lý (Phân quyền Admin/CEO/BOD/Assistant):**
    - Upload trực tiếp từ trình duyệt lên Cloudflare R2 bằng Presigned PUT URL (`getVideoGuidePresignedUploadUrl`, tối đa 500MB, định dạng MP4/WebM/MOV/M4V/OGG) kèm thanh tiến trình % và tự động đọc thời lượng video.
    - Chỉnh sửa tiêu đề, mô tả, màn hình, thứ tự hiển thị, trạng thái ẩn/hiện và xóa đồng bộ trên R2 + PostgreSQL.
+4. **Trang HDSD Full Luồng Công Khai (`/hdsd` — `https://www.lyscellars.io.vn/hdsd`):**
+   - Route công khai (`publicPaths` trong `src/middleware.ts`, `robots: noindex, nofollow`), cho phép chia sẻ trực tiếp qua Zalo hoặc in PDF mà không yêu cầu đăng nhập.
+   - Bao gồm đầy đủ 6 giai đoạn từ `PO` (`/dashboard/procurement`) → `GR` (`/dashboard/warehouse`) → Chuyển kho nội bộ (`/dashboard/transfers`) → Đơn hàng tập trung & duyệt 1 bước (`/dashboard/sales`) → Xuất kho `DO` → Ký gửi dài hạn/ngắn hạn & Hoàn hàng `TH-` (`/dashboard/consignment`) → Chặn hóa đơn trực tiếp / Xuất VAT VNPT & Báo cáo NXT.
+   - Kèm bộ lọc theo vai trò (`Thu Mua`, `Thủ Kho`, `Sales & Sale Admin`, `Kế Toán`), bảng phân quyền RACI, 6 quy tắc vàng, ma trận xử lý sự cố và 10 ảnh chụp màn hình đã ẩn danh lưu tại `wine-erp/public/hdsd/screenshots/` với chế độ bấm phóng to (Lightbox).
+   - Nút mở nhanh `HDSD Full Luồng (/hdsd)` và `Copy Link HDSD` đặt ngay trên thanh tiêu đề của `/dashboard/guides` cho toàn bộ nhân sự.

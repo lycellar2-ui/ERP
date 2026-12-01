@@ -67,7 +67,7 @@ export async function middleware(request: NextRequest) {
 
     const authOnlyPaths = ['/login', '/forgot-password', '/reset-password']
     // '/kiem-ke': trang kiểm kê nhanh showroom, dùng tạm không cần đăng nhập (chỉ ghi vào bảng showroom_count_*)
-    const publicPaths = [...authOnlyPaths, '/verify', '/kiem-ke']
+    const publicPaths = [...authOnlyPaths, '/verify', '/kiem-ke', '/hdsd']
     if (!isProduction && (
         request.nextUrl.pathname.startsWith('/dashboard/sales') ||
         request.nextUrl.pathname.startsWith('/dashboard/price-list') ||
