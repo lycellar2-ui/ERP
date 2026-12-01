@@ -6,7 +6,6 @@ import {
     Copy,
     Check,
     Printer,
-    ArrowRight,
     PackageCheck,
     ArrowLeftRight,
     ShoppingCart,
@@ -17,10 +16,7 @@ import {
     ShieldCheck,
     ZoomIn,
     X,
-    Users,
-    CheckCircle2,
     ChevronRight,
-    Info,
     Layers,
     ExternalLink,
     PlayCircle,
@@ -29,9 +25,10 @@ import {
     LayoutDashboard,
     Database,
     Settings,
-    Clock,
-    Image as ImageIcon,
-    ListChecks,
+    Menu,
+    ChevronLeft,
+    ChevronDown,
+    ChevronUp,
 } from 'lucide-react'
 
 export interface PublicVideoGuide {
@@ -981,14 +978,22 @@ function ModuleIcon({ name }: { name: ModuleGuideSection['iconName'] }) {
     }
 }
 
+const SIDEBAR_SHORT_LABELS: Record<string, string> = {
+    overview: 'Tờ Trình & Phê Duyệt',
+    'master-data': 'Danh Mục & Khách Hàng',
+    procurement: 'Mua Hàng & Nhập Kho',
+    sales: 'Bán Hàng, Giá & Margin',
+    warehouse: 'Kho Vận & Ký Gửi',
+    finance: 'Tài Chính & Thanh Toán',
+    system: 'Tài Khoản & Phân Quyền',
+}
+
 function ModuleVideoPlayer({
     videos,
-    emptyHint,
-    compact = false,
+    heading = 'Video hướng dẫn',
 }: {
     videos: PublicVideoGuide[]
-    emptyHint?: string
-    compact?: boolean
+    heading?: string
 }) {
     const [selectedId, setSelectedId] = useState<string>(videos[0]?.id ?? '')
 
@@ -1007,123 +1012,217 @@ function ModuleVideoPlayer({
         [videos, selectedId]
     )
 
-    if (!activeVideo) {
-        if (!emptyHint) return null
-        return (
-            <div className="flex items-center gap-2 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#64748B]">
-                <Film size={14} className="shrink-0 text-[#0891B2]" aria-hidden />
-                <span>{emptyHint}</span>
-            </div>
-        )
-    }
+    if (!activeVideo) return null
 
     return (
-        <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3.5 sm:p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                    <PlayCircle size={15} className="text-[#0E7490]" aria-hidden />
-                    <span className="text-xs font-bold tracking-wide text-[#0F172A] uppercase">
-                        {compact ? 'Clip Hướng Dẫn Liên Quan' : 'Clip Hướng Dẫn Thao Tác'}
-                    </span>
-                    <span className="rounded-full bg-[#ECFEFF] px-2 py-0.5 text-[11px] font-semibold text-[#0E7490]">
-                        {videos.length} clip
+        <div className="space-y-3">
+            {heading && (
+                <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-[#0F172A]">{heading}</h3>
+                    <span className="text-xs text-[#64748B]">
+                        {videos.length} clip{activeVideo.durationSec ? ` · ${formatDuration(activeVideo.durationSec)}` : ''}
                     </span>
                 </div>
-                {activeVideo.durationSec ? (
-                    <span className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#475569]">
-                        <Clock size={12} className="text-[#0891B2]" aria-hidden />
-                        {formatDuration(activeVideo.durationSec)}
-                    </span>
-                ) : null}
+            )}
+
+            <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#0F172A]">
+                <video
+                    key={activeVideo.id}
+                    src={activeVideo.streamUrl}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="aspect-video w-full bg-[#0F172A]"
+                />
             </div>
 
-            <div className={`grid gap-4 ${videos.length > 1 ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1'}`}>
-                <div className={videos.length > 1 ? 'lg:col-span-7' : ''}>
-                    <div className="overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#0F172A] shadow-xs">
-                        <video
-                            key={activeVideo.id}
-                            src={activeVideo.streamUrl}
-                            controls
-                            playsInline
-                            preload="metadata"
-                            className="aspect-video w-full bg-[#0F172A]"
-                        />
+            <div>
+                <div className="text-sm font-semibold text-[#0F172A]">{activeVideo.title}</div>
+                {activeVideo.description && (
+                    <p className="mt-0.5 text-xs leading-relaxed text-[#64748B]">{activeVideo.description}</p>
+                )}
+            </div>
+
+            {videos.length > 1 && (
+                <div className="divide-y divide-[#E2E8F0] overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+                    {videos.map((v, idx) => {
+                        const isActive = v.id === activeVideo.id
+                        return (
+                            <button
+                                key={v.id}
+                                type="button"
+                                onClick={() => setSelectedId(v.id)}
+                                className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-xs transition cursor-pointer ${
+                                    isActive
+                                        ? 'bg-white font-semibold text-[#0E7490]'
+                                        : 'text-[#334155] hover:bg-white/70 hover:text-[#0F172A]'
+                                }`}
+                            >
+                                <span className="flex min-w-0 items-center gap-2.5">
+                                    <span
+                                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${
+                                            isActive
+                                                ? 'bg-[#0E7490] text-white'
+                                                : 'bg-[#E2E8F0] text-[#475569]'
+                                        }`}
+                                    >
+                                        {idx + 1}
+                                    </span>
+                                    <span className="truncate">{v.title}</span>
+                                </span>
+                                {v.durationSec ? (
+                                    <span className="shrink-0 font-mono text-[11px] text-[#64748B]">
+                                        {formatDuration(v.durationSec)}
+                                    </span>
+                                ) : null}
+                            </button>
+                        )
+                    })}
+                </div>
+            )}
+        </div>
+    )
+}
+
+function CollapsibleStageVideo({ videos }: { videos: PublicVideoGuide[] }) {
+    const [open, setOpen] = useState(false)
+    if (videos.length === 0) return null
+    const first = videos[0]
+
+    return (
+        <div className="pt-1">
+            <button
+                type="button"
+                onClick={() => setOpen((prev) => !prev)}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0E7490] transition hover:border-[#0E7490] hover:bg-white cursor-pointer"
+            >
+                <PlayCircle size={14} aria-hidden />
+                <span>
+                    {open ? 'Thu gọn clip minh họa' : `Xem clip minh họa: ${first.title}`}
+                </span>
+                {first.durationSec ? (
+                    <span className="font-mono text-[11px] text-[#64748B]">
+                        ({formatDuration(first.durationSec)})
+                    </span>
+                ) : null}
+                {open ? <ChevronUp size={13} aria-hidden /> : <ChevronDown size={13} aria-hidden />}
+            </button>
+            {open && (
+                <div className="mt-3">
+                    <ModuleVideoPlayer videos={videos} heading="" />
+                </div>
+            )}
+        </div>
+    )
+}
+
+function StepsTimeline({ steps }: { steps: StepItem[] }) {
+    return (
+        <div className="space-y-6">
+            {steps.map((step, idx) => (
+                <div key={step.stepNo} className="relative flex gap-4">
+                    <div className="flex flex-col items-center">
+                        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#0E7490] px-1.5 text-[11px] font-semibold text-white">
+                            {step.stepNo}
+                        </span>
+                        {idx < steps.length - 1 && (
+                            <div className="mt-2 w-px flex-1 bg-[#E2E8F0]" aria-hidden />
+                        )}
                     </div>
-                    <div className="mt-2.5">
-                        <div className="text-sm font-bold text-[#0F172A]">{activeVideo.title}</div>
-                        {activeVideo.description && (
-                            <p className="mt-0.5 text-xs leading-relaxed text-[#475569]">
-                                {activeVideo.description}
-                            </p>
+
+                    <div className="min-w-0 flex-1 pb-2">
+                        <h4 className="text-sm font-semibold text-[#0F172A] sm:text-base">{step.title}</h4>
+                        <div className="mt-0.5 text-xs text-[#64748B]">
+                            Phụ trách: {step.actor} · {step.screenPath}
+                        </div>
+
+                        <ul className="mt-2.5 space-y-1.5 text-sm leading-relaxed text-[#334155]">
+                            {step.details.map((line, i) => (
+                                <li key={i} className="flex items-start gap-2">
+                                    <ChevronRight
+                                        size={14}
+                                        className="mt-1 shrink-0 text-[#0891B2]"
+                                        aria-hidden
+                                    />
+                                    <span>{line}</span>
+                                </li>
+                            ))}
+                        </ul>
+
+                        {step.callout && (
+                            <div
+                                className={`mt-3 rounded-r-md border-l-2 px-3.5 py-2.5 text-xs leading-relaxed ${
+                                    step.callout.type === 'danger'
+                                        ? 'border-[#B91C1C] bg-[#FEF2F2]/70 text-[#991B1B]'
+                                        : step.callout.type === 'warning'
+                                        ? 'border-[#B45309] bg-[#FFFBEB]/80 text-[#92400E]'
+                                        : 'border-[#0E7490] bg-[#F0F9FF]/80 text-[#075985]'
+                                }`}
+                            >
+                                <div className="flex items-center gap-1.5 font-semibold">
+                                    <AlertTriangle size={13} aria-hidden />
+                                    <span>{step.callout.title}</span>
+                                </div>
+                                <p className="mt-1 whitespace-pre-line">{step.callout.text}</p>
+                            </div>
                         )}
                     </div>
                 </div>
+            ))}
+        </div>
+    )
+}
 
-                {videos.length > 1 && (
-                    <div className="flex flex-col lg:col-span-5">
-                        <div className="mb-2 text-[11px] font-semibold tracking-wider text-[#64748B] uppercase">
-                            Danh sách clip trong phân hệ ({videos.length})
-                        </div>
-                        <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
-                            {videos.map((v, idx) => {
-                                const isActive = v.id === activeVideo.id
-                                return (
-                                    <button
-                                        key={v.id}
-                                        type="button"
-                                        onClick={() => setSelectedId(v.id)}
-                                        className={`flex w-full items-start gap-2.5 rounded-lg border p-2.5 text-left transition cursor-pointer ${
-                                            isActive
-                                                ? 'border-[#0E7490] bg-[#ECFEFF]/70 shadow-xs'
-                                                : 'border-[#E2E8F0] bg-white hover:border-[#0891B2]'
-                                        }`}
-                                    >
-                                        <span
-                                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                                                isActive
-                                                    ? 'bg-[#0E7490] text-white'
-                                                    : 'bg-[#F1F5F9] text-[#475569]'
-                                            }`}
-                                        >
-                                            {idx + 1}
-                                        </span>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span
-                                                    className={`truncate text-xs font-semibold ${
-                                                        isActive ? 'text-[#0E7490]' : 'text-[#0F172A]'
-                                                    }`}
-                                                >
-                                                    {v.title}
-                                                </span>
-                                                {v.durationSec ? (
-                                                    <span className="shrink-0 font-mono text-[11px] text-[#64748B]">
-                                                        {formatDuration(v.durationSec)}
-                                                    </span>
-                                                ) : null}
-                                            </div>
-                                            {v.description && (
-                                                <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#64748B]">
-                                                    {v.description}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </button>
-                                )
-                            })}
-                        </div>
-                    </div>
-                )}
-            </div>
+function ScreenshotsGrid({
+    screenshots,
+    onZoom,
+}: {
+    screenshots: ScreenshotItem[]
+    onZoom: (shot: ScreenshotItem) => void
+}) {
+    if (screenshots.length === 0) return null
+    return (
+        <div
+            className={`grid gap-4 ${
+                screenshots.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+            }`}
+        >
+            {screenshots.map((shot) => (
+                <figure
+                    key={shot.src}
+                    className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]"
+                >
+                    <button
+                        type="button"
+                        onClick={() => onZoom(shot)}
+                        className="group relative block w-full overflow-hidden bg-white text-left cursor-zoom-in"
+                        title="Bấm để phóng to ảnh"
+                    >
+                        <img
+                            src={shot.src}
+                            alt={shot.alt}
+                            loading="lazy"
+                            className="h-auto w-full object-cover transition duration-200 group-hover:scale-[1.01]"
+                        />
+                        <span className="no-print absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-md bg-[#0F172A]/80 px-2 py-1 text-[11px] font-medium text-white opacity-90 transition group-hover:bg-[#0E7490]">
+                            <ZoomIn size={12} aria-hidden />
+                            <span>Phóng to</span>
+                        </span>
+                    </button>
+                    <figcaption className="border-t border-[#E2E8F0] px-3 py-2 text-xs text-[#475569]">
+                        {shot.caption}
+                    </figcaption>
+                </figure>
+            ))}
         </div>
     )
 }
 
 export function HdsdClient({ videos }: { videos: PublicVideoGuide[] }) {
-    const [viewMode, setViewMode] = useState<ViewMode>('modules')
-    const [selectedModuleKey, setSelectedModuleKey] = useState<string>('ALL')
-    const [moduleSearch, setModuleSearch] = useState<string>('')
+    const [activePage, setActivePage] = useState<string>('flow')
+    const [searchQuery, setSearchQuery] = useState<string>('')
     const [selectedRole, setSelectedRole] = useState<RoleKey>('ALL')
+    const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false)
     const [copied, setCopied] = useState(false)
     const [lightbox, setLightbox] = useState<ScreenshotItem | null>(null)
 
@@ -1157,39 +1256,101 @@ export function HdsdClient({ videos }: { videos: PublicVideoGuide[] }) {
         return videos.filter((v) => !knownKeys.has(v.screenKey))
     }, [videos])
 
-    const visibleModules = useMemo(() => {
-        const q = moduleSearch.trim().toLowerCase()
-        return MODULE_SECTIONS.filter((mod) => {
-            if (selectedModuleKey !== 'ALL' && mod.key !== selectedModuleKey) return false
-            if (!q) return true
+    const pageOrder = useMemo(() => {
+        const keys = ['flow', ...MODULE_SECTIONS.map((m) => m.key)]
+        if (customExtraVideos.length > 0) keys.push('custom-clips')
+        return keys
+    }, [customExtraVideos.length])
+
+    const getPageLabel = (key: string) => {
+        if (key === 'flow') return 'Luồng Xuyên Suốt (PO → NXT)'
+        if (key === 'custom-clips') return 'Clip Bổ Sung Khác'
+        return SIDEBAR_SHORT_LABELS[key] || MODULE_SECTIONS.find((m) => m.key === key)?.title || key
+    }
+
+    const searchResults = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase()
+        if (!q) return []
+
+        const results: Array<{
+            id: string
+            pageKey: string
+            anchorId?: string
+            title: string
+            context: string
+        }> = []
+
+        for (const mod of MODULE_SECTIONS) {
             const vids = moduleVideosMap.get(mod.key) ?? []
             const hay = [
                 mod.title,
                 mod.subtitle,
                 mod.summary,
-                mod.code,
                 mod.routeLabel,
-                ...mod.roleBadges,
                 ...mod.steps.flatMap((s) => [s.title, s.actor, s.screenPath, ...s.details]),
-                ...(mod.referenceTable
-                    ? [
-                          mod.referenceTable.title,
-                          mod.referenceTable.subtitle,
-                          ...mod.referenceTable.rows.flat(),
-                      ]
-                    : []),
-                ...vids.flatMap((v) => [v.title, v.description ?? '', v.fileName]),
+                ...(mod.referenceTable ? [mod.referenceTable.title, ...mod.referenceTable.rows.flat()] : []),
+                ...vids.flatMap((v) => [v.title, v.description ?? '']),
             ]
                 .join(' ')
                 .toLowerCase()
-            return hay.includes(q)
-        })
-    }, [selectedModuleKey, moduleSearch, moduleVideosMap])
+            if (hay.includes(q)) {
+                results.push({
+                    id: `mod-${mod.key}`,
+                    pageKey: mod.key,
+                    title: getPageLabel(mod.key),
+                    context: `Phân hệ · ${vids.length} clip`,
+                })
+            }
+        }
+
+        for (const stage of STAGES) {
+            const hay = [
+                stage.title,
+                stage.subtitle,
+                stage.summary,
+                ...stage.steps.flatMap((s) => [s.title, s.actor, ...s.details]),
+            ]
+                .join(' ')
+                .toLowerCase()
+            if (hay.includes(q)) {
+                results.push({
+                    id: `stage-${stage.id}`,
+                    pageKey: 'flow',
+                    anchorId: stage.id,
+                    title: stage.title,
+                    context: `Luồng tổng thể · ${stage.number}`,
+                })
+            }
+        }
+
+        return results
+    }, [searchQuery, moduleVideosMap])
+
+    const navigateTo = (pageKey: string, anchorId?: string) => {
+        setActivePage(pageKey)
+        setMobileMenuOpen(false)
+        if (anchorId) {
+            setTimeout(() => {
+                document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }, 60)
+        } else {
+            window.scrollTo({ top: 0, behavior: 'instant' })
+        }
+    }
+
+    const activeModule = useMemo(
+        () => MODULE_SECTIONS.find((m) => m.key === activePage) ?? null,
+        [activePage]
+    )
 
     const visibleStages = useMemo(() => {
         if (selectedRole === 'ALL') return STAGES
         return STAGES.filter((s) => s.roles.includes(selectedRole))
     }, [selectedRole])
+
+    const currentIndex = pageOrder.indexOf(activePage)
+    const prevKey = currentIndex > 0 ? pageOrder[currentIndex - 1] : null
+    const nextKey = currentIndex >= 0 && currentIndex < pageOrder.length - 1 ? pageOrder[currentIndex + 1] : null
 
     const handleCopyLink = async () => {
         try {
@@ -1201,12 +1362,145 @@ export function HdsdClient({ videos }: { videos: PublicVideoGuide[] }) {
         }
     }
 
-    const handlePrint = () => {
-        window.print()
-    }
+    const renderSidebarNav = () => (
+        <div className="flex h-full flex-col px-3 py-4">
+            {/* Search Box */}
+            <div className="relative mb-4">
+                <Search
+                    size={14}
+                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#64748B]"
+                    aria-hidden
+                />
+                <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Tìm tờ trình, ký gửi, VNPT..."
+                    className="w-full rounded-lg border border-[#E2E8F0] bg-white py-1.5 pr-8 pl-8 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0E7490] focus:outline-none"
+                />
+                {searchQuery && (
+                    <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                        aria-label="Xóa tìm kiếm"
+                    >
+                        <X size={13} aria-hidden />
+                    </button>
+                )}
+            </div>
+
+            {searchQuery.trim() ? (
+                <div className="flex-1 space-y-1 overflow-y-auto">
+                    <div className="px-2 pb-1 text-[11px] font-semibold tracking-wider text-[#64748B] uppercase">
+                        Kết quả ({searchResults.length})
+                    </div>
+                    {searchResults.length === 0 ? (
+                        <p className="px-2 py-3 text-xs text-[#64748B]">
+                            Không tìm thấy mục phù hợp.
+                        </p>
+                    ) : (
+                        searchResults.map((res) => (
+                            <button
+                                key={res.id}
+                                type="button"
+                                onClick={() => {
+                                    navigateTo(res.pageKey, res.anchorId)
+                                    setSearchQuery('')
+                                }}
+                                className="flex w-full flex-col rounded-md px-2.5 py-2 text-left transition hover:bg-white cursor-pointer"
+                            >
+                                <span className="text-xs font-medium text-[#0F172A]">{res.title}</span>
+                                <span className="mt-0.5 text-[11px] text-[#64748B]">{res.context}</span>
+                            </button>
+                        ))
+                    )}
+                </div>
+            ) : (
+                <nav className="flex-1 space-y-5 overflow-y-auto">
+                    <div>
+                        <div className="mb-1.5 px-2.5 text-[11px] font-semibold tracking-wider text-[#64748B] uppercase">
+                            Tổng Quan Quy Trình
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => navigateTo('flow')}
+                            className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-xs transition cursor-pointer ${
+                                activePage === 'flow'
+                                    ? 'border-l-2 border-[#0E7490] bg-white font-semibold text-[#0E7490] shadow-[0_1px_2px_rgba(15,23,42,0.04)]'
+                                    : 'text-[#475569] hover:bg-white/60 hover:text-[#0F172A]'
+                            }`}
+                        >
+                            <Layers size={14} aria-hidden />
+                            <span className="truncate">Luồng Xuyên Suốt (PO → NXT)</span>
+                        </button>
+                    </div>
+
+                    <div>
+                        <div className="mb-1.5 px-2.5 text-[11px] font-semibold tracking-wider text-[#64748B] uppercase">
+                            Theo Từng Phân Hệ ({MODULE_SECTIONS.length})
+                        </div>
+                        <div className="space-y-0.5">
+                            {MODULE_SECTIONS.map((mod) => {
+                                const isActive = activePage === mod.key
+                                const vCount = (moduleVideosMap.get(mod.key) ?? []).length
+                                return (
+                                    <button
+                                        key={mod.key}
+                                        type="button"
+                                        onClick={() => navigateTo(mod.key)}
+                                        className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition cursor-pointer ${
+                                            isActive
+                                                ? 'border-l-2 border-[#0E7490] bg-white font-semibold text-[#0E7490] shadow-[0_1px_2px_rgba(15,23,42,0.04)]'
+                                                : 'text-[#475569] hover:bg-white/60 hover:text-[#0F172A]'
+                                        }`}
+                                    >
+                                        <span className="flex min-w-0 items-center gap-2.5">
+                                            <ModuleIcon name={mod.iconName} />
+                                            <span className="truncate">{SIDEBAR_SHORT_LABELS[mod.key] || mod.title}</span>
+                                        </span>
+                                        {vCount > 0 && (
+                                            <span className="shrink-0 text-[11px] font-normal text-[#64748B]">
+                                                {vCount} clip
+                                            </span>
+                                        )}
+                                    </button>
+                                )
+                            })}
+
+                            {customExtraVideos.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => navigateTo('custom-clips')}
+                                    className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition cursor-pointer ${
+                                        activePage === 'custom-clips'
+                                            ? 'border-l-2 border-[#0E7490] bg-white font-semibold text-[#0E7490] shadow-[0_1px_2px_rgba(15,23,42,0.04)]'
+                                            : 'text-[#475569] hover:bg-white/60 hover:text-[#0F172A]'
+                                    }`}
+                                >
+                                    <span className="flex min-w-0 items-center gap-2.5">
+                                        <Film size={15} className="text-[#0E7490]" aria-hidden />
+                                        <span className="truncate">Clip Bổ Sung Khác</span>
+                                    </span>
+                                    <span className="shrink-0 text-[11px] font-normal text-[#64748B]">
+                                        {customExtraVideos.length} clip
+                                    </span>
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </nav>
+            )}
+
+            <div className="mt-4 border-t border-[#E2E8F0] pt-3 px-2 text-[11px] text-[#64748B]">
+                <div>{MODULE_SECTIONS.length} phân hệ · {videos.length} clip · 13 ảnh</div>
+                <div className="mt-0.5 font-mono text-[10px] text-[#94A3B8]">lyscellars.io.vn/hdsd</div>
+            </div>
+        </div>
+    )
 
     return (
-        <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] selection:bg-[#CFFAFE] selection:text-[#0E7490]">
+        <div className="min-h-screen bg-white text-[#0F172A] selection:bg-[#CFFAFE] selection:text-[#0E7490]">
             <style>{`
                 @media print {
                     .no-print {
@@ -1215,672 +1509,295 @@ export function HdsdClient({ videos }: { videos: PublicVideoGuide[] }) {
                     body {
                         background: #ffffff !important;
                     }
-                    section {
-                        break-inside: avoid;
-                    }
                 }
             `}</style>
 
-            {/* Top Bar */}
-            <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-sm no-print">
-                <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0E7490] text-white shadow-xs">
-                            <BookOpen size={16} aria-hidden />
+            {/* Slim Sticky Top Header */}
+            <header className="sticky top-0 z-30 h-14 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-xs no-print">
+                <div className="flex h-full items-center justify-between gap-3 px-4 sm:px-6">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <button
+                            type="button"
+                            onClick={() => setMobileMenuOpen(true)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E2E8F0] text-[#475569] lg:hidden cursor-pointer"
+                            aria-label="Mở menu danh mục"
+                        >
+                            <Menu size={16} aria-hidden />
+                        </button>
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0E7490] text-white">
+                            <BookOpen size={14} aria-hidden />
                         </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs font-semibold tracking-wider text-[#0E7490] uppercase">
-                                    LYS CELLARS ERP
-                                </span>
-                                <span className="inline-flex items-center rounded-full border border-[#BAE6FD] bg-[#F0F9FF] px-2 py-0.5 text-[11px] font-medium text-[#0369A1]">
-                                    Public Guide
-                                </span>
-                            </div>
-                            <h1 className="text-sm font-semibold text-[#0F172A] sm:text-base">
-                                Trung Tâm Hướng Dẫn Sử Dụng: Clip, Hình Ảnh &amp; Các Bước Chuẩn
-                            </h1>
-                        </div>
+                        <span className="text-xs font-bold tracking-wider text-[#0E7490] uppercase">
+                            LYS CELLARS
+                        </span>
+                        <span className="hidden text-[#CBD5E1] sm:inline">/</span>
+                        <h1 className="hidden truncate text-sm font-medium text-[#334155] sm:block">
+                            Hướng Dẫn Sử Dụng ERP
+                        </h1>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                         <button
                             type="button"
                             onClick={handleCopyLink}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] transition hover:border-[#0891B2] hover:text-[#0E7490] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#334155] transition hover:border-[#0E7490] hover:text-[#0E7490] cursor-pointer"
                         >
                             {copied ? (
-                                <Check size={14} className="text-[#15803D]" aria-hidden />
+                                <Check size={13} className="text-[#15803D]" aria-hidden />
                             ) : (
-                                <Copy size={14} aria-hidden />
+                                <Copy size={13} aria-hidden />
                             )}
-                            <span>{copied ? 'Đã sao chép link' : 'Sao chép link Zalo'}</span>
+                            <span className="hidden sm:inline">{copied ? 'Đã sao chép' : 'Copy link'}</span>
                         </button>
 
                         <button
                             type="button"
-                            onClick={handlePrint}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-medium text-[#334155] transition hover:border-[#0891B2] hover:text-[#0E7490] cursor-pointer"
+                            onClick={() => window.print()}
+                            className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#334155] transition hover:border-[#0E7490] hover:text-[#0E7490] cursor-pointer"
                         >
-                            <Printer size={14} aria-hidden />
-                            <span>In / Lưu PDF</span>
+                            <Printer size={13} aria-hidden />
+                            <span className="hidden sm:inline">In PDF</span>
                         </button>
 
                         <a
                             href="/dashboard/guides"
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0E7490] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#155E75]"
+                            className="inline-flex items-center gap-1.5 rounded-md bg-[#0E7490] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#155E75]"
                         >
-                            <span>Mở Phần Mềm ERP</span>
-                            <ExternalLink size={13} aria-hidden />
+                            <span>Mở ERP</span>
+                            <ExternalLink size={12} aria-hidden />
                         </a>
                     </div>
                 </div>
             </header>
 
-            <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
-                {/* Hero Banner + Dual-Tab View Switcher */}
-                <section className="mb-6 rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-7">
-                    <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                        <div className="max-w-3xl space-y-2">
-                            <div className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium text-[#475569]">
-                                <Layers size={13} className="text-[#0E7490]" aria-hidden />
-                                <span>Tài liệu vận hành trực quan — Đồng bộ Clip + Ảnh Thực Tế + Checklist Từng Bước</span>
-                            </div>
-                            <h2 className="text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl">
-                                Hướng Dẫn Theo Từng Phân Hệ &amp; Luồng Xuyên Suốt PO → GR → SO → DO → CSG → VNPT
-                            </h2>
-                            <p className="text-sm leading-relaxed text-[#475569]">
-                                Chọn chế độ xem theo <strong>từng phân hệ ERP</strong> (kèm danh sách clip hướng dẫn và các bước thao tác cụ thể) hoặc xem theo <strong>luồng nghiệp vụ xuyên suốt 6 giai đoạn</strong>. Toàn bộ dữ liệu khách hàng &amp; doanh số trong ảnh đều đã được ẩn danh bảo mật.
-                            </p>
+            {/* Mobile Drawer Overlay */}
+            {mobileMenuOpen && (
+                <div className="fixed inset-0 z-40 flex lg:hidden no-print">
+                    <div
+                        className="fixed inset-0 bg-[#0F172A]/40"
+                        onClick={() => setMobileMenuOpen(false)}
+                    />
+                    <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-[#E2E8F0] bg-[#F8FAFC]">
+                        <div className="flex h-14 items-center justify-between border-b border-[#E2E8F0] bg-white px-4">
+                            <span className="text-xs font-bold tracking-wider text-[#0E7490] uppercase">
+                                Danh Mục HDSD
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#475569] hover:bg-[#F1F5F9] cursor-pointer"
+                                aria-label="Đóng menu"
+                            >
+                                <X size={16} aria-hidden />
+                            </button>
                         </div>
+                        <div className="flex-1 overflow-y-auto">{renderSidebarNav()}</div>
+                    </aside>
+                </div>
+            )}
 
-                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:w-80 lg:shrink-0 lg:grid-cols-1">
-                            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5">
-                                <div className="text-[11px] font-medium text-[#64748B] uppercase">Link chia sẻ nhanh</div>
-                                <div className="mt-0.5 truncate font-mono text-xs font-semibold text-[#0E7490]">
-                                    lyscellars.io.vn/hdsd
+            {/* 2-Pane Documentation Shell */}
+            <div className="flex min-h-[calc(100vh-3.5rem)]">
+                {/* Desktop Left Sidebar */}
+                <aside className="hidden w-72 shrink-0 border-r border-[#E2E8F0] bg-[#F8FAFC] lg:sticky lg:top-14 lg:block lg:h-[calc(100vh-3.5rem)] lg:overflow-y-auto no-print">
+                    {renderSidebarNav()}
+                </aside>
+
+                {/* Main Editorial Reading Canvas */}
+                <main className="min-w-0 flex-1 bg-white">
+                    <div className="mx-auto max-w-4xl px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
+                        {/* ACTIVE PAGE: MODULE DETAIL */}
+                        {activeModule && (
+                            <article className="space-y-8">
+                                <header className="space-y-2.5">
+                                    <div className="font-mono text-xs text-[#0E7490]">
+                                        Phân hệ · {activeModule.routeLabel}
+                                    </div>
+                                    <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+                                        {activeModule.title}
+                                    </h2>
+                                    <p className="text-sm leading-relaxed text-[#475569]">
+                                        {activeModule.summary}
+                                    </p>
+                                    <div className="pt-1 text-xs text-[#64748B]">
+                                        Phụ trách: {activeModule.roleBadges.join(', ')} ·{' '}
+                                        {(moduleVideosMap.get(activeModule.key) ?? []).length} clip ·{' '}
+                                        {activeModule.screenshots.length} ảnh
+                                    </div>
+                                </header>
+
+                                {/* Video Section (only if videos exist) */}
+                                {(moduleVideosMap.get(activeModule.key) ?? []).length > 0 && (
+                                    <section className="border-t border-[#E2E8F0] pt-7">
+                                        <ModuleVideoPlayer
+                                            videos={moduleVideosMap.get(activeModule.key) ?? []}
+                                            heading="Video hướng dẫn"
+                                        />
+                                    </section>
+                                )}
+
+                                {/* Steps Timeline */}
+                                <section className="space-y-4 border-t border-[#E2E8F0] pt-7">
+                                    <h3 className="text-base font-semibold text-[#0F172A]">
+                                        Các bước thao tác chuẩn
+                                    </h3>
+                                    <StepsTimeline steps={activeModule.steps} />
+                                </section>
+
+                                {/* Reference Table */}
+                                {activeModule.referenceTable && (
+                                    <section className="space-y-3 border-t border-[#E2E8F0] pt-7">
+                                        <div>
+                                            <h3 className="text-base font-semibold text-[#0F172A]">
+                                                {activeModule.referenceTable.title}
+                                            </h3>
+                                            <p className="mt-0.5 text-xs text-[#64748B]">
+                                                {activeModule.referenceTable.subtitle}
+                                            </p>
+                                        </div>
+                                        <div className="overflow-x-auto border-y border-[#E2E8F0]">
+                                            <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+                                                <thead>
+                                                    <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#334155]">
+                                                        {activeModule.referenceTable.columns.map((col) => (
+                                                            <th key={col} className="px-3.5 py-2.5 font-semibold">
+                                                                {col}
+                                                            </th>
+                                                        ))}
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-[#E2E8F0] text-[#334155]">
+                                                    {activeModule.referenceTable.rows.map((row, rIdx) => (
+                                                        <tr key={rIdx} className="hover:bg-[#F8FAFC]">
+                                                            {row.map((cell, cIdx) => (
+                                                                <td
+                                                                    key={cIdx}
+                                                                    className={`px-3.5 py-2.5 align-top ${
+                                                                        cIdx === 0
+                                                                            ? 'font-semibold text-[#0F172A]'
+                                                                            : cIdx === 2
+                                                                            ? 'font-medium text-[#0E7490]'
+                                                                            : ''
+                                                                    }`}
+                                                                >
+                                                                    {cell}
+                                                                </td>
+                                                            ))}
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
+                                )}
+
+                                {/* Screenshots */}
+                                {activeModule.screenshots.length > 0 && (
+                                    <section className="space-y-3 border-t border-[#E2E8F0] pt-7">
+                                        <div className="flex items-center justify-between">
+                                            <h3 className="text-base font-semibold text-[#0F172A]">
+                                                Ảnh màn hình thực tế
+                                            </h3>
+                                            <span className="text-xs text-[#64748B]">Bấm vào ảnh để phóng to</span>
+                                        </div>
+                                        <ScreenshotsGrid
+                                            screenshots={activeModule.screenshots}
+                                            onZoom={setLightbox}
+                                        />
+                                    </section>
+                                )}
+
+                                {(moduleVideosMap.get(activeModule.key) ?? []).length === 0 && (
+                                    <p className="text-xs text-[#64748B]">
+                                        Lưu ý: Phân hệ này sử dụng tài liệu từng bước và ảnh chụp thực tế; clip mới tải lên trong /dashboard/guides sẽ tự động hiển thị tại đây.
+                                    </p>
+                                )}
+                            </article>
+                        )}
+
+                        {/* ACTIVE PAGE: CUSTOM CLIPS */}
+                        {activePage === 'custom-clips' && customExtraVideos.length > 0 && (
+                            <article className="space-y-6">
+                                <header className="space-y-2">
+                                    <div className="font-mono text-xs text-[#0E7490]">Tài nguyên bổ sung</div>
+                                    <h2 className="text-2xl font-bold tracking-tight text-[#0F172A]">
+                                        Clip Hướng Dẫn Bổ Sung Khác
+                                    </h2>
+                                    <p className="text-sm text-[#475569]">
+                                        Các video được tải lên từ màn hình tùy chỉnh trong /dashboard/guides.
+                                    </p>
+                                </header>
+                                <div className="border-t border-[#E2E8F0] pt-6">
+                                    <ModuleVideoPlayer videos={customExtraVideos} heading="" />
                                 </div>
-                            </div>
-                            <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5">
-                                <div className="text-[11px] font-medium text-[#64748B] uppercase">Kho tài nguyên hiện có</div>
-                                <div className="mt-0.5 text-xs font-semibold text-[#0F172A]">
-                                    7 Phân hệ • {videos.length} Video Clip • 13 Ảnh Thực Tế
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                            </article>
+                        )}
 
-                    {/* 2-Tab View Mode Switcher */}
-                    <div className="mt-5 flex flex-col gap-4 border-t border-[#E2E8F0] pt-4 no-print">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="inline-flex rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-1">
-                                <button
-                                    type="button"
-                                    onClick={() => setViewMode('modules')}
-                                    className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                                        viewMode === 'modules'
-                                            ? 'bg-[#0E7490] text-white shadow-xs'
-                                            : 'text-[#475569] hover:text-[#0F172A]'
-                                    }`}
-                                >
-                                    <Film size={14} aria-hidden />
-                                    <span>Theo Từng Phân Hệ ({MODULE_SECTIONS.length})</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setViewMode('flow')}
-                                    className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                                        viewMode === 'flow'
-                                            ? 'bg-[#0E7490] text-white shadow-xs'
-                                            : 'text-[#475569] hover:text-[#0F172A]'
-                                    }`}
-                                >
-                                    <ArrowRight size={14} aria-hidden />
-                                    <span>Luồng Xuyên Suốt (PO → NXT)</span>
-                                </button>
-                            </div>
+                        {/* ACTIVE PAGE: END-TO-END FLOW */}
+                        {activePage === 'flow' && (
+                            <article className="space-y-8">
+                                <header className="space-y-3">
+                                    <div className="font-mono text-xs text-[#0E7490]">
+                                        Quy trình tổng thể · 6 Giai đoạn
+                                    </div>
+                                    <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+                                        Luồng Xuyên Suốt: PO → GR → TO → SO → DO → CSG → VNPT
+                                    </h2>
+                                    <p className="text-sm leading-relaxed text-[#475569]">
+                                        Hướng dẫn liên hoàn từ lúc đặt hàng nhà cung cấp, nhập/chuyển kho, lên đơn &amp; ký gửi đến khi xuất hóa đơn VNPT và đối soát NXT. Dữ liệu nhạy cảm trong ảnh đã được ẩn danh.
+                                    </p>
 
-                            {viewMode === 'modules' && (
-                                <div className="relative w-full sm:w-72">
-                                    <Search
-                                        size={14}
-                                        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#64748B]"
-                                        aria-hidden
-                                    />
-                                    <input
-                                        type="text"
-                                        value={moduleSearch}
-                                        onChange={(e) => setModuleSearch(e.target.value)}
-                                        placeholder="Tìm phân hệ, tên clip, thao tác..."
-                                        className="w-full rounded-lg border border-[#CBD5E1] bg-white py-1.5 pr-8 pl-8 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0E7490] focus:outline-none"
-                                    />
-                                    {moduleSearch && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setModuleSearch('')}
-                                            className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
-                                            aria-label="Xóa từ khóa"
-                                        >
-                                            <X size={13} aria-hidden />
-                                        </button>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-
-                        {viewMode === 'modules' ? (
-                            <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setSelectedModuleKey('ALL')}
-                                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                                        selectedModuleKey === 'ALL'
-                                            ? 'border-[#0E7490] bg-[#0E7490] text-white shadow-xs'
-                                            : 'border-[#CBD5E1] bg-white text-[#334155] hover:border-[#0891B2] hover:text-[#0E7490]'
-                                    }`}
-                                >
-                                    Tất cả phân hệ ({MODULE_SECTIONS.length})
-                                </button>
-                                {MODULE_SECTIONS.map((mod) => {
-                                    const active = selectedModuleKey === mod.key
-                                    const vCount = (moduleVideosMap.get(mod.key) ?? []).length
-                                    return (
-                                        <button
-                                            key={mod.key}
-                                            type="button"
-                                            onClick={() => setSelectedModuleKey(mod.key)}
-                                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                                                active
-                                                    ? 'border-[#0E7490] bg-[#0E7490] text-white shadow-xs'
-                                                    : 'border-[#CBD5E1] bg-white text-[#334155] hover:border-[#0891B2] hover:text-[#0E7490]'
-                                            }`}
-                                        >
-                                            <span>{mod.title.split(',')[0].split('&')[0].trim()}</span>
-                                            {vCount > 0 && (
-                                                <span
-                                                    className={`rounded px-1.5 py-0.2 text-[10px] font-semibold ${
+                                    {/* Clean Role Filter Strip */}
+                                    <div className="flex flex-wrap items-center gap-1.5 pt-2 no-print">
+                                        <span className="mr-1 text-xs font-medium text-[#64748B]">Vai trò:</span>
+                                        {ROLE_OPTIONS.map((role) => {
+                                            const active = selectedRole === role.key
+                                            return (
+                                                <button
+                                                    key={role.key}
+                                                    type="button"
+                                                    onClick={() => setSelectedRole(role.key)}
+                                                    className={`rounded-md px-2.5 py-1 text-xs transition cursor-pointer ${
                                                         active
-                                                            ? 'bg-white/20 text-white'
-                                                            : 'bg-[#ECFEFF] text-[#0E7490]'
+                                                            ? 'bg-[#0E7490] font-semibold text-white'
+                                                            : 'bg-[#F8FAFC] text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
                                                     }`}
                                                 >
-                                                    {vCount} clip
-                                                </span>
-                                            )}
-                                        </button>
-                                    )
-                                })}
-                            </div>
-                        ) : (
-                            <div>
-                                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#334155]">
-                                    <Users size={14} className="text-[#0E7490]" aria-hidden />
-                                    <span>Lọc luồng theo vai trò của bạn:</span>
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                    {ROLE_OPTIONS.map((role) => {
-                                        const active = selectedRole === role.key
-                                        return (
-                                            <button
-                                                key={role.key}
-                                                type="button"
-                                                onClick={() => setSelectedRole(role.key)}
-                                                title={role.shortDesc}
-                                                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                                                    active
-                                                        ? 'border-[#0E7490] bg-[#0E7490] text-white shadow-xs'
-                                                        : 'border-[#CBD5E1] bg-white text-[#334155] hover:border-[#0891B2] hover:text-[#0E7490]'
-                                                }`}
-                                            >
-                                                {role.label}
-                                            </button>
-                                        )
-                                    })}
-                                </div>
-                                <p className="mt-2 text-xs text-[#64748B]">
-                                    {ROLE_OPTIONS.find((r) => r.key === selectedRole)?.shortDesc}
-                                </p>
-                            </div>
-                        )}
-                    </div>
-                </section>
-
-                {/* TAB 1: MODULE-BY-MODULE VIEW */}
-                {viewMode === 'modules' && (
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                        {/* Left Sidebar */}
-                        <aside className="hidden lg:col-span-3 lg:block no-print">
-                            <div className="sticky top-20 space-y-4">
-                                <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
-                                    <div className="mb-2.5 text-xs font-bold tracking-wider text-[#64748B] uppercase">
-                                        Danh Mục Phân Hệ
-                                    </div>
-                                    <nav className="space-y-1">
-                                        {visibleModules.map((mod) => {
-                                            const vCount = (moduleVideosMap.get(mod.key) ?? []).length
-                                            const sCount = mod.screenshots.length
-                                            return (
-                                                <a
-                                                    key={mod.key}
-                                                    href={`#mod-${mod.key}`}
-                                                    className="flex items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-xs text-[#334155] transition hover:bg-[#F1F5F9] hover:text-[#0E7490]"
-                                                >
-                                                    <div className="flex items-start gap-2">
-                                                        <span className="mt-0.5 shrink-0">
-                                                            <ModuleIcon name={mod.iconName} />
-                                                        </span>
-                                                        <span className="leading-snug font-medium">{mod.title}</span>
-                                                    </div>
-                                                    <div className="flex shrink-0 items-center gap-1 text-[10px]">
-                                                        {vCount > 0 && (
-                                                            <span className="rounded bg-[#ECFEFF] px-1.5 py-0.5 font-semibold text-[#0E7490]">
-                                                                {vCount}V
-                                                            </span>
-                                                        )}
-                                                        {sCount > 0 && (
-                                                            <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-semibold text-[#475569]">
-                                                                {sCount}A
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </a>
+                                                    {role.label}
+                                                </button>
                                             )
                                         })}
-                                    </nav>
-                                </div>
-
-                                <div className="rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] p-4 text-xs text-[#0C4A6E]">
-                                    <div className="flex items-center gap-1.5 font-semibold">
-                                        <Info size={14} className="text-[#0284C7]" aria-hidden />
-                                        <span>Xem toàn quy trình liên hoàn?</span>
                                     </div>
-                                    <p className="mt-1.5 leading-relaxed text-[#0369A1]">
-                                        Chuyển sang tab <strong>Luồng Xuyên Suốt (PO → NXT)</strong> phía trên để xem sơ đồ kết nối, bảng RACI và 6 Quy Tắc Vàng.
-                                    </p>
-                                </div>
-                            </div>
-                        </aside>
+                                </header>
 
-                        {/* Module Cards */}
-                        <main className="space-y-6 lg:col-span-9">
-                            {visibleModules.length === 0 ? (
-                                <div className="rounded-xl border border-[#E2E8F0] bg-white p-10 text-center">
-                                    <p className="text-sm font-semibold text-[#0F172A]">
-                                        Không tìm thấy phân hệ hoặc clip phù hợp với &quot;{moduleSearch}&quot;
-                                    </p>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setModuleSearch('')
-                                            setSelectedModuleKey('ALL')
-                                        }}
-                                        className="mt-3 rounded-lg bg-[#0E7490] px-3.5 py-1.5 text-xs font-medium text-white cursor-pointer"
-                                    >
-                                        Hiển thị lại tất cả
-                                    </button>
-                                </div>
-                            ) : (
-                                visibleModules.map((mod) => {
-                                    const modVideos = moduleVideosMap.get(mod.key) ?? []
-                                    return (
-                                        <section
-                                            key={mod.key}
-                                            id={`mod-${mod.key}`}
-                                            className="scroll-mt-20 space-y-5 rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6"
-                                        >
-                                            {/* Module Header */}
-                                            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-                                                <div className="space-y-1">
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="inline-flex items-center gap-1.5 rounded-md bg-[#ECFEFF] px-2.5 py-1 text-xs font-bold text-[#0E7490]">
-                                                            <ModuleIcon name={mod.iconName} />
-                                                            <span>{mod.code}</span>
-                                                        </span>
-                                                        <code className="rounded bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-medium text-[#475569]">
-                                                            {mod.routeLabel}
-                                                        </code>
-                                                        <span className="inline-flex items-center gap-1 rounded bg-[#F0FDF4] px-2 py-0.5 text-[11px] font-semibold text-[#15803D]">
-                                                            <Film size={11} aria-hidden />
-                                                            {modVideos.length} clip
-                                                        </span>
-                                                        <span className="inline-flex items-center gap-1 rounded bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-semibold text-[#475569] border border-[#E2E8F0]">
-                                                            <ImageIcon size={11} aria-hidden />
-                                                            {mod.screenshots.length} ảnh
-                                                        </span>
-                                                    </div>
-                                                    <h3 className="text-lg font-bold text-[#0F172A] sm:text-xl">
-                                                        {mod.title}
-                                                    </h3>
-                                                    <p className="text-xs text-[#64748B] sm:text-sm">{mod.subtitle}</p>
+                                {/* Clean 6-Step Horizontal Flow Stepper */}
+                                <section className="space-y-3 border-t border-[#E2E8F0] pt-6">
+                                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                                        {STAGES.map((stage, idx) => (
+                                            <a
+                                                key={stage.id}
+                                                href={`#${stage.id}`}
+                                                className="group rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]/60 p-3 transition hover:border-[#0E7490] hover:bg-white"
+                                            >
+                                                <div className="flex items-center justify-between text-[11px] font-semibold text-[#0E7490]">
+                                                    <span>0{idx + 1}</span>
+                                                    <StageIcon name={stage.iconName} />
                                                 </div>
-
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {mod.roleBadges.map((badge) => (
-                                                        <span
-                                                            key={badge}
-                                                            className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#334155]"
-                                                        >
-                                                            {badge}
-                                                        </span>
-                                                    ))}
+                                                <div className="mt-1.5 line-clamp-2 text-xs font-medium text-[#0F172A] group-hover:text-[#0E7490]">
+                                                    {stage.title}
                                                 </div>
-                                            </div>
-
-                                            <p className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm leading-relaxed text-[#334155]">
-                                                {mod.summary}
-                                            </p>
-
-                                            {/* Block A: Video Player + Playlist */}
-                                            <ModuleVideoPlayer
-                                                videos={modVideos}
-                                                emptyHint="Phân hệ này hiện dùng tài liệu ảnh chụp & checklist bên dưới. Video quay mới tải lên trong /dashboard/guides sẽ tự động hiển thị tại đây."
-                                            />
-
-                                            {/* Block B: Standard Steps */}
-                                            <div className="space-y-3">
-                                                <div className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#334155] uppercase">
-                                                    <ListChecks size={14} className="text-[#0E7490]" aria-hidden />
-                                                    <span>Các Bước Thao Tác Chuẩn</span>
-                                                </div>
-                                                {mod.steps.map((step) => (
-                                                    <div
-                                                        key={step.stepNo}
-                                                        className="rounded-lg border border-[#E2E8F0] bg-white p-4"
-                                                    >
-                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <div className="flex items-center gap-2.5">
-                                                                <span className="flex h-6 min-w-7 items-center justify-center rounded bg-[#0E7490] px-1.5 text-xs font-bold text-white">
-                                                                    {step.stepNo}
-                                                                </span>
-                                                                <h4 className="text-sm font-bold text-[#0F172A] sm:text-base">
-                                                                    {step.title}
-                                                                </h4>
-                                                            </div>
-                                                            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                                                                <span className="rounded bg-[#F1F5F9] px-2 py-0.5 font-medium text-[#334155]">
-                                                                    Phụ trách: {step.actor}
-                                                                </span>
-                                                                <span className="rounded border border-[#E2E8F0] px-2 py-0.5 text-[#64748B]">
-                                                                    {step.screenPath}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-
-                                                        <ul className="mt-3 space-y-2 pl-1 text-sm text-[#334155]">
-                                                            {step.details.map((line, i) => (
-                                                                <li key={i} className="flex items-start gap-2 leading-relaxed">
-                                                                    <ChevronRight
-                                                                        size={14}
-                                                                        className="mt-1 shrink-0 text-[#0891B2]"
-                                                                        aria-hidden
-                                                                    />
-                                                                    <span>{line}</span>
-                                                                </li>
-                                                            ))}
-                                                        </ul>
-
-                                                        {step.callout && (
-                                                            <div
-                                                                className={`mt-3 rounded-lg border px-3.5 py-2.5 text-xs leading-relaxed ${
-                                                                    step.callout.type === 'danger'
-                                                                        ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
-                                                                        : step.callout.type === 'warning'
-                                                                        ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]'
-                                                                        : 'border-[#BAE6FD] bg-[#F0F9FF] text-[#075985]'
-                                                                }`}
-                                                            >
-                                                                <div className="flex items-center gap-1.5 font-bold">
-                                                                    <AlertTriangle size={13} aria-hidden />
-                                                                    <span>{step.callout.title}</span>
-                                                                </div>
-                                                                <p className="mt-1 whitespace-pre-line">{step.callout.text}</p>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                ))}
-                                            </div>
-
-                                            {/* Reference Table (if present) */}
-                                            {mod.referenceTable && (
-                                                <div className="space-y-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-                                                    <div>
-                                                        <h4 className="text-sm font-bold text-[#0F172A]">
-                                                            {mod.referenceTable.title}
-                                                        </h4>
-                                                        <p className="mt-0.5 text-xs text-[#64748B]">
-                                                            {mod.referenceTable.subtitle}
-                                                        </p>
-                                                    </div>
-                                                    <div className="overflow-x-auto rounded-lg border border-[#E2E8F0] bg-white">
-                                                        <table className="w-full min-w-[640px] border-collapse text-left text-xs">
-                                                            <thead>
-                                                                <tr className="border-b border-[#E2E8F0] bg-[#F1F5F9] text-[#334155]">
-                                                                    {mod.referenceTable.columns.map((col) => (
-                                                                        <th key={col} className="px-3 py-2 font-semibold">
-                                                                            {col}
-                                                                        </th>
-                                                                    ))}
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody className="divide-y divide-[#E2E8F0] text-[#334155]">
-                                                                {mod.referenceTable.rows.map((row, rIdx) => (
-                                                                    <tr key={rIdx} className="hover:bg-[#F8FAFC]">
-                                                                        {row.map((cell, cIdx) => (
-                                                                            <td
-                                                                                key={cIdx}
-                                                                                className={`px-3 py-2 align-top ${
-                                                                                    cIdx === 0
-                                                                                        ? 'font-semibold text-[#0F172A]'
-                                                                                        : cIdx === 2
-                                                                                        ? 'font-medium text-[#0E7490]'
-                                                                                        : ''
-                                                                                }`}
-                                                                            >
-                                                                                {cell}
-                                                                            </td>
-                                                                        ))}
-                                                                    </tr>
-                                                                ))}
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {/* Block C: Screenshots */}
-                                            {mod.screenshots.length > 0 && (
-                                                <div className="space-y-3">
-                                                    <div className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#334155] uppercase">
-                                                        <ImageIcon size={14} className="text-[#0E7490]" aria-hidden />
-                                                        <span>Hình Ảnh Màn Hình Thực Tế (Bấm Để Phóng To)</span>
-                                                    </div>
-                                                    <div
-                                                        className={`grid gap-4 ${
-                                                            mod.screenshots.length > 1
-                                                                ? 'grid-cols-1 md:grid-cols-2'
-                                                                : 'grid-cols-1'
-                                                        }`}
-                                                    >
-                                                        {mod.screenshots.map((shot) => (
-                                                            <figure
-                                                                key={`${mod.key}-${shot.src}`}
-                                                                className="overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#F8FAFC]"
-                                                            >
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setLightbox(shot)}
-                                                                    className="group relative block w-full overflow-hidden bg-white text-left cursor-zoom-in"
-                                                                    title="Bấm để phóng to ảnh"
-                                                                >
-                                                                    <img
-                                                                        src={shot.src}
-                                                                        alt={shot.alt}
-                                                                        loading="lazy"
-                                                                        className="h-auto w-full object-cover transition duration-200 group-hover:scale-[1.01]"
-                                                                    />
-                                                                    <span className="no-print absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-md bg-[#0F172A]/80 px-2 py-1 text-[11px] font-medium text-white opacity-90 transition group-hover:bg-[#0E7490]">
-                                                                        <ZoomIn size={12} aria-hidden />
-                                                                        <span>Phóng to</span>
-                                                                    </span>
-                                                                </button>
-                                                                <figcaption className="border-t border-[#E2E8F0] px-3 py-2 text-xs font-medium text-[#475569]">
-                                                                    {shot.caption}
-                                                                </figcaption>
-                                                            </figure>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </section>
-                                    )
-                                })
-                            )}
-
-                            {/* Any custom screenKey videos uploaded dynamically in /dashboard/guides */}
-                            {selectedModuleKey === 'ALL' && customExtraVideos.length > 0 && (
-                                <section className="space-y-4 rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6">
-                                    <div className="border-b border-[#E2E8F0] pb-3">
-                                        <h3 className="text-lg font-bold text-[#0F172A]">
-                                            Clip Hướng Dẫn Bổ Sung Khác
-                                        </h3>
-                                        <p className="text-xs text-[#64748B]">
-                                            Các video được tải lên từ màn hình tùy chỉnh trong /dashboard/guides
-                                        </p>
+                                            </a>
+                                        ))}
                                     </div>
-                                    <ModuleVideoPlayer videos={customExtraVideos} />
-                                </section>
-                            )}
-                        </main>
-                    </div>
-                )}
 
-                {/* TAB 2: END-TO-END FLOW VIEW */}
-                {viewMode === 'flow' && (
-                    <>
-                        {/* End-to-End Flowchart */}
-                        <section className="mb-6 rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
-                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <h3 className="text-base font-bold text-[#0F172A]">
-                                        Sơ Đồ Luồng Vận Hành Tổng Thể (End-to-End ERP Flow)
-                                    </h3>
-                                    <p className="text-xs text-[#64748B]">
-                                        Bấm vào từng khối để nhảy nhanh đến hướng dẫn chi tiết của giai đoạn tương ứng
-                                    </p>
-                                </div>
-                                <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#475569]">
-                                    <span className="inline-flex items-center gap-1.5">
-                                        <span className="h-2.5 w-2.5 rounded-full bg-[#0E7490]" /> Luồng chuẩn Thương Mại
-                                    </span>
-                                    <span className="inline-flex items-center gap-1.5">
-                                        <span className="h-2.5 w-2.5 rounded-full bg-[#B45309]" /> Nhánh Ký Gửi &amp; Hoàn TH-
-                                    </span>
-                                    <span className="inline-flex items-center gap-1.5">
-                                        <span className="h-2.5 w-2.5 rounded-full bg-[#15803D]" /> Chứng từ Hóa Đơn &amp; NXT
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-6">
-                                {STAGES.map((stage, idx) => (
-                                    <a
-                                        key={stage.id}
-                                        href={`#${stage.id}`}
-                                        className="group relative flex flex-col justify-between rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition hover:border-[#0891B2] hover:bg-white"
-                                    >
-                                        <div>
-                                            <div className="flex items-center justify-between">
-                                                <span className="text-[11px] font-bold tracking-wide text-[#0E7490] uppercase">
-                                                    {stage.number}
-                                                </span>
-                                                <StageIcon name={stage.iconName} />
-                                            </div>
-                                            <div className="mt-1.5 text-xs font-semibold leading-snug text-[#0F172A] group-hover:text-[#0E7490]">
-                                                {stage.title}
-                                            </div>
-                                        </div>
-                                        <div className="mt-3 flex items-center justify-between border-t border-[#E2E8F0] pt-2 text-[11px] text-[#64748B]">
-                                            <span className="truncate">{stage.roleBadges.join(' • ')}</span>
-                                            {idx < STAGES.length - 1 ? (
-                                                <ArrowRight size={13} className="shrink-0 text-[#0891B2]" aria-hidden />
-                                            ) : (
-                                                <CheckCircle2 size={13} className="shrink-0 text-[#15803D]" aria-hidden />
-                                            )}
-                                        </div>
-                                    </a>
-                                ))}
-                            </div>
-
-                            <div className="mt-3 flex flex-col gap-2 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-xs text-[#92400E] sm:flex-row sm:items-center sm:justify-between">
-                                <div className="flex items-start gap-2">
-                                    <AlertTriangle size={15} className="mt-0.5 shrink-0 text-[#B45309]" aria-hidden />
-                                    <div>
-                                        <span className="font-semibold">Nhánh rẽ Ký Gửi (Dài hạn &amp; Ngắn hạn 1–5 ngày): </span>
-                                        Đơn Ký Gửi sau khi xuất DO sẽ vào Kho Ký Gửi Khách → Khi chốt bán bấm{' '}
-                                        <strong>Tất Toán 1 chạm</strong> (tạo 01 STANDARD SO kèm Giá vốn để xuất VNPT) → Hàng thừa mang về lập phiếu{' '}
+                                    <p className="border-l-2 border-[#B45309] bg-[#FFFBEB]/60 py-2 pl-3 text-xs leading-relaxed text-[#92400E]">
+                                        <strong>Nhánh rẽ Ký Gửi (1–5 ngày &amp; dài hạn):</strong> Đơn Ký Gửi xuất DO vào Kho Ký Gửi Khách → Khi chốt bán bấm{' '}
+                                        <strong>Tất Toán 1 chạm</strong> (tạo 01 STANDARD SO kèm Giá vốn để xuất VNPT) → Hàng thừa về lập phiếu{' '}
                                         <strong>TH-</strong> cho Thủ kho kiểm đếm nhận lại.
-                                    </div>
-                                </div>
-                                <a
-                                    href="#stage-5"
-                                    className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#B45309] underline-offset-2 hover:underline"
-                                >
-                                    Xem Giai đoạn 05 <ChevronRight size={13} aria-hidden />
-                                </a>
-                            </div>
-                        </section>
+                                    </p>
+                                </section>
 
-                        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                            <aside className="hidden lg:col-span-3 lg:block no-print">
-                                <div className="sticky top-20 space-y-4">
-                                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
-                                        <div className="mb-2.5 text-xs font-bold tracking-wider text-[#64748B] uppercase">
-                                            Mục Lục Nhanh
-                                        </div>
-                                        <nav className="space-y-1">
-                                            {visibleStages.map((stage) => (
-                                                <a
-                                                    key={stage.id}
-                                                    href={`#${stage.id}`}
-                                                    className="flex items-start gap-2 rounded-lg px-2.5 py-2 text-xs text-[#334155] transition hover:bg-[#F1F5F9] hover:text-[#0E7490]"
-                                                >
-                                                    <span className="mt-0.5 font-mono text-[11px] font-bold text-[#0E7490]">
-                                                        {stage.number.replace('Giai đoạn ', '')}
-                                                    </span>
-                                                    <span className="leading-snug font-medium">{stage.title}</span>
-                                                </a>
-                                            ))}
-                                            <div className="my-2 border-t border-[#E2E8F0]" />
-                                            <a
-                                                href="#raci-matrix"
-                                                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#334155] transition hover:bg-[#F1F5F9] hover:text-[#0E7490]"
-                                            >
-                                                <Users size={13} className="text-[#0E7490]" aria-hidden />
-                                                <span>Bảng Phân Quyền RACI</span>
-                                            </a>
-                                            <a
-                                                href="#golden-rules"
-                                                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-[#334155] transition hover:bg-[#F1F5F9] hover:text-[#0E7490]"
-                                            >
-                                                <ShieldCheck size={13} className="text-[#15803D]" aria-hidden />
-                                                <span>6 Quy Tắc Vàng &amp; Xử Lý Lỗi</span>
-                                            </a>
-                                        </nav>
-                                    </div>
-
-                                    <div className="rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] p-4 text-xs text-[#0C4A6E]">
-                                        <div className="flex items-center gap-1.5 font-semibold">
-                                            <Info size={14} className="text-[#0284C7]" aria-hidden />
-                                            <span>Mẹo xem ảnh &amp; clip</span>
-                                        </div>
-                                        <p className="mt-1.5 leading-relaxed text-[#0369A1]">
-                                            Bấm trực tiếp vào bất kỳ ảnh chụp nào để phóng to toàn màn hình, hoặc mở clip minh họa tích hợp trong từng giai đoạn.
-                                        </p>
-                                    </div>
-                                </div>
-                            </aside>
-
-                            <main className="space-y-6 lg:col-span-9">
+                                {/* Vertical Stages separated cleanly by hairlines */}
                                 {visibleStages.map((stage) => {
                                     const stageVideos = stage.videoFileNames?.length
                                         ? videos.filter((v) => stage.videoFileNames!.includes(v.fileName))
@@ -1889,158 +1806,44 @@ export function HdsdClient({ videos }: { videos: PublicVideoGuide[] }) {
                                         <section
                                             key={stage.id}
                                             id={stage.id}
-                                            className="scroll-mt-20 space-y-5 rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6"
+                                            className="scroll-mt-20 space-y-5 border-t border-[#E2E8F0] pt-8"
                                         >
-                                            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-                                                <div className="space-y-1">
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="inline-flex items-center gap-1.5 rounded-md bg-[#ECFEFF] px-2.5 py-1 text-xs font-bold text-[#0E7490]">
-                                                            <StageIcon name={stage.iconName} />
-                                                            <span>{stage.number}</span>
-                                                        </span>
-                                                        <code className="rounded bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-medium text-[#475569]">
-                                                            {stage.routeLabel}
-                                                        </code>
-                                                    </div>
-                                                    <h3 className="text-lg font-bold text-[#0F172A] sm:text-xl">
-                                                        {stage.title}
-                                                    </h3>
-                                                    <p className="text-xs text-[#64748B] sm:text-sm">{stage.subtitle}</p>
+                                            <div className="space-y-1.5">
+                                                <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
+                                                    <span className="font-semibold text-[#0E7490]">{stage.number}</span>
+                                                    <span>·</span>
+                                                    <code className="font-mono text-[11px]">{stage.routeLabel}</code>
+                                                    <span>·</span>
+                                                    <span>{stage.roleBadges.join(', ')}</span>
                                                 </div>
-
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {stage.roleBadges.map((badge) => (
-                                                        <span
-                                                            key={badge}
-                                                            className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#334155]"
-                                                        >
-                                                            {badge}
-                                                        </span>
-                                                    ))}
-                                                </div>
+                                                <h3 className="text-lg font-bold text-[#0F172A] sm:text-xl">
+                                                    {stage.title}
+                                                </h3>
+                                                <p className="text-sm leading-relaxed text-[#475569]">{stage.summary}</p>
+                                                <CollapsibleStageVideo videos={stageVideos} />
                                             </div>
 
-                                            <p className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm leading-relaxed text-[#334155]">
-                                                {stage.summary}
-                                            </p>
+                                            <StepsTimeline steps={stage.steps} />
 
-                                            {stageVideos.length > 0 && (
-                                                <ModuleVideoPlayer videos={stageVideos} compact />
-                                            )}
-
-                                            <div className="space-y-4">
-                                                {stage.steps.map((step) => (
-                                                    <div
-                                                        key={step.stepNo}
-                                                        className="rounded-lg border border-[#E2E8F0] bg-white p-4"
-                                                    >
-                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <div className="flex items-center gap-2.5">
-                                                                <span className="flex h-6 min-w-8 items-center justify-center rounded bg-[#0E7490] px-1.5 text-xs font-bold text-white">
-                                                                    {step.stepNo}
-                                                                </span>
-                                                                <h4 className="text-sm font-bold text-[#0F172A] sm:text-base">
-                                                                    {step.title}
-                                                                </h4>
-                                                            </div>
-                                                            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                                                                <span className="rounded bg-[#F1F5F9] px-2 py-0.5 font-medium text-[#334155]">
-                                                                    Phụ trách: {step.actor}
-                                                                </span>
-                                                                <span className="rounded border border-[#E2E8F0] px-2 py-0.5 text-[#64748B]">
-                                                                    {step.screenPath}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-
-                                                        <ul className="mt-3 space-y-2 pl-1 text-sm text-[#334155]">
-                                                            {step.details.map((line, i) => (
-                                                                <li key={i} className="flex items-start gap-2 leading-relaxed">
-                                                                    <ChevronRight
-                                                                        size={14}
-                                                                        className="mt-1 shrink-0 text-[#0891B2]"
-                                                                        aria-hidden
-                                                                    />
-                                                                    <span>{line}</span>
-                                                                </li>
-                                                            ))}
-                                                        </ul>
-
-                                                        {step.callout && (
-                                                            <div
-                                                                className={`mt-3 rounded-lg border px-3.5 py-2.5 text-xs leading-relaxed ${
-                                                                    step.callout.type === 'danger'
-                                                                        ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]'
-                                                                        : step.callout.type === 'warning'
-                                                                        ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]'
-                                                                        : 'border-[#BAE6FD] bg-[#F0F9FF] text-[#075985]'
-                                                                }`}
-                                                            >
-                                                                <div className="flex items-center gap-1.5 font-bold">
-                                                                    <AlertTriangle size={13} aria-hidden />
-                                                                    <span>{step.callout.title}</span>
-                                                                </div>
-                                                                <p className="mt-1 whitespace-pre-line">{step.callout.text}</p>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                ))}
-                                            </div>
-
-                                            <div
-                                                className={`grid gap-4 ${
-                                                    stage.screenshots.length > 1
-                                                        ? 'grid-cols-1 md:grid-cols-2'
-                                                        : 'grid-cols-1'
-                                                }`}
-                                            >
-                                                {stage.screenshots.map((shot) => (
-                                                    <figure
-                                                        key={shot.src}
-                                                        className="overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#F8FAFC]"
-                                                    >
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setLightbox(shot)}
-                                                            className="group relative block w-full overflow-hidden bg-white text-left cursor-zoom-in"
-                                                            title="Bấm để phóng to ảnh"
-                                                        >
-                                                            <img
-                                                                src={shot.src}
-                                                                alt={shot.alt}
-                                                                loading="lazy"
-                                                                className="h-auto w-full object-cover transition duration-200 group-hover:scale-[1.01]"
-                                                            />
-                                                            <span className="no-print absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-md bg-[#0F172A]/80 px-2 py-1 text-[11px] font-medium text-white opacity-90 transition group-hover:bg-[#0E7490]">
-                                                                <ZoomIn size={12} aria-hidden />
-                                                                <span>Phóng to</span>
-                                                            </span>
-                                                        </button>
-                                                        <figcaption className="border-t border-[#E2E8F0] px-3 py-2 text-xs font-medium text-[#475569]">
-                                                            {shot.caption}
-                                                        </figcaption>
-                                                    </figure>
-                                                ))}
-                                            </div>
+                                            <ScreenshotsGrid
+                                                screenshots={stage.screenshots}
+                                                onZoom={setLightbox}
+                                            />
                                         </section>
                                     )
                                 })}
 
                                 {/* RACI Matrix */}
-                                <section
-                                    id="raci-matrix"
-                                    className="scroll-mt-20 rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6"
-                                >
-                                    <div className="mb-4">
+                                <section id="raci-matrix" className="scroll-mt-20 space-y-3 border-t border-[#E2E8F0] pt-8">
+                                    <div>
                                         <h3 className="text-lg font-bold text-[#0F172A]">
-                                            Bảng Phân Công Trách Nhiệm Theo Bộ Phận (RACI Matrix)
+                                            Bảng Phân Công Trách Nhiệm (RACI)
                                         </h3>
-                                        <p className="mt-1 text-xs text-[#64748B]">
-                                            R = Trực tiếp thực hiện | A = Phê duyệt / Chịu trách nhiệm cuối | C = Phối hợp cung cấp thông tin | I = Được thông báo
+                                        <p className="mt-0.5 text-xs text-[#64748B]">
+                                            R = Thực hiện · A = Duyệt / Chịu trách nhiệm cuối · C = Phối hợp · I = Được thông báo
                                         </p>
                                     </div>
-
-                                    <div className="overflow-x-auto rounded-lg border border-[#E2E8F0]">
+                                    <div className="overflow-x-auto border-y border-[#E2E8F0]">
                                         <table className="w-full min-w-[680px] border-collapse text-left text-xs">
                                             <thead>
                                                 <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#334155]">
@@ -2069,32 +1872,27 @@ export function HdsdClient({ videos }: { videos: PublicVideoGuide[] }) {
                                 </section>
 
                                 {/* Golden Rules & Troubleshooting */}
-                                <section
-                                    id="golden-rules"
-                                    className="scroll-mt-20 space-y-6 rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6"
-                                >
+                                <section id="golden-rules" className="scroll-mt-20 space-y-6 border-t border-[#E2E8F0] pt-8">
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <ShieldCheck size={18} className="text-[#15803D]" aria-hidden />
+                                            <ShieldCheck size={16} className="text-[#15803D]" aria-hidden />
                                             <h3 className="text-lg font-bold text-[#0F172A]">
                                                 6 Quy Tắc Vàng Bắt Buộc Ghi Nhớ
                                             </h3>
                                         </div>
-                                        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                                             {GOLDEN_RULES.map((rule) => (
                                                 <div
                                                     key={rule.code}
-                                                    className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5"
+                                                    className="border-l-2 border-[#15803D] py-1 pl-3"
                                                 >
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="rounded bg-[#DCFCE7] px-2 py-0.5 font-mono text-[11px] font-bold text-[#15803D]">
-                                                            {rule.code}
-                                                        </span>
-                                                        <h4 className="text-xs font-bold text-[#0F172A] sm:text-sm">
-                                                            {rule.title}
-                                                        </h4>
+                                                    <div className="font-mono text-[11px] font-semibold text-[#15803D]">
+                                                        {rule.code}
                                                     </div>
-                                                    <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">
+                                                    <h4 className="mt-0.5 text-sm font-semibold text-[#0F172A]">
+                                                        {rule.title}
+                                                    </h4>
+                                                    <p className="mt-1 text-xs leading-relaxed text-[#475569]">
                                                         {rule.desc}
                                                     </p>
                                                 </div>
@@ -2102,15 +1900,15 @@ export function HdsdClient({ videos }: { videos: PublicVideoGuide[] }) {
                                         </div>
                                     </div>
 
-                                    <div className="border-t border-[#E2E8F0] pt-5">
+                                    <div className="space-y-3 border-t border-[#E2E8F0] pt-6">
                                         <h3 className="text-base font-bold text-[#0F172A]">
-                                            Xử Lý Nhanh Các Tình Huống Thực Tế Thường Gặp
+                                            Xử Lý Nhanh Tình Huống Thường Gặp
                                         </h3>
-                                        <div className="mt-3 overflow-x-auto rounded-lg border border-[#E2E8F0]">
+                                        <div className="overflow-x-auto border-y border-[#E2E8F0]">
                                             <table className="w-full min-w-[640px] border-collapse text-left text-xs">
                                                 <thead>
                                                     <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#334155]">
-                                                        <th className="px-3.5 py-2.5 font-semibold">Tình huống phát sinh</th>
+                                                        <th className="px-3.5 py-2.5 font-semibold">Tình huống</th>
                                                         <th className="px-3.5 py-2.5 font-semibold">Nguyên nhân</th>
                                                         <th className="px-3.5 py-2.5 font-semibold">Cách xử lý chuẩn</th>
                                                     </tr>
@@ -2132,14 +1930,58 @@ export function HdsdClient({ videos }: { videos: PublicVideoGuide[] }) {
                                         </div>
                                     </div>
                                 </section>
-                            </main>
-                        </div>
-                    </>
-                )}
+                            </article>
+                        )}
 
-                <footer className="mt-8 pb-6 text-center text-xs text-[#64748B]">
-                    LYS CELLARS Wine ERP — Tài liệu hướng dẫn vận hành nội bộ • Đồng bộ Video Clip R2, Hình Ảnh Thực Tế &amp; Quy Trình Chuẩn
-                </footer>
+                        {/* Prev / Next Navigation Footer */}
+                        <nav
+                            aria-label="Điều hướng trang"
+                            className="mt-12 flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-6 no-print"
+                        >
+                            {prevKey ? (
+                                <button
+                                    type="button"
+                                    onClick={() => navigateTo(prevKey)}
+                                    className="group flex items-center gap-2 text-left cursor-pointer"
+                                >
+                                    <ChevronLeft
+                                        size={16}
+                                        className="text-[#64748B] transition group-hover:-translate-x-0.5 group-hover:text-[#0E7490]"
+                                        aria-hidden
+                                    />
+                                    <div>
+                                        <div className="text-[11px] text-[#64748B]">Trang trước</div>
+                                        <div className="text-xs font-semibold text-[#0F172A] group-hover:text-[#0E7490]">
+                                            {getPageLabel(prevKey)}
+                                        </div>
+                                    </div>
+                                </button>
+                            ) : (
+                                <div />
+                            )}
+
+                            {nextKey && (
+                                <button
+                                    type="button"
+                                    onClick={() => navigateTo(nextKey)}
+                                    className="group flex items-center gap-2 text-right cursor-pointer"
+                                >
+                                    <div>
+                                        <div className="text-[11px] text-[#64748B]">Tiếp theo</div>
+                                        <div className="text-xs font-semibold text-[#0F172A] group-hover:text-[#0E7490]">
+                                            {getPageLabel(nextKey)}
+                                        </div>
+                                    </div>
+                                    <ChevronRight
+                                        size={16}
+                                        className="text-[#64748B] transition group-hover:translate-x-0.5 group-hover:text-[#0E7490]"
+                                        aria-hidden
+                                    />
+                                </button>
+                            )}
+                        </nav>
+                    </div>
+                </main>
             </div>
 
             {/* Screenshot Lightbox Modal */}
