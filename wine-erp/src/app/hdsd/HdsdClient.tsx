@@ -229,6 +229,41 @@ const SCREENSHOTS = {
         caption: 'Quản lý Đề Nghị Thanh Toán đa cấp theo hạng mục chi phí & ngân sách',
         alt: 'Màn hình Đề Nghị Thanh Toán và Ngân Sách',
     },
+    mdmProducts: {
+        src: '/hdsd/screenshots/14-mdm-products.png',
+        caption: 'Danh mục Sản Phẩm (SKU Rượu) theo dõi giá buôn/lẻ, ABV, tồn kho & Tasting Note',
+        alt: 'Màn hình Danh mục Sản phẩm',
+    },
+    mdmCustomers: {
+        src: '/hdsd/screenshots/15-mdm-customers.png',
+        caption: 'Danh sách Khách Hàng hỗ trợ phân cấp Công ty mẹ — Chi nhánh con & hạn mức công nợ',
+        alt: 'Màn hình Danh mục Khách hàng',
+    },
+    salesPriceList: {
+        src: '/hdsd/screenshots/16-sales-price-list.png',
+        caption: 'Quản lý Bảng Giá niêm yết, giá theo kênh phân phối (HORECA / Wholesale / VIP) & SKU chưa có giá',
+        alt: 'Màn hình Bảng Giá',
+    },
+    salesMargin: {
+        src: '/hdsd/screenshots/17-sales-margin.png',
+        caption: 'Công cụ Check Margin đối chiếu giá bán dự kiến với giá vốn (COGS) và tỷ suất GP%',
+        alt: 'Màn hình Check Margin',
+    },
+    wmsOverview: {
+        src: '/hdsd/screenshots/18-wms-overview.png',
+        caption: 'Tổng quan Kho Vận (WMS) theo dõi tồn kho thực tế, hàng đặt chỗ & vị trí kệ thân thiện',
+        alt: 'Màn hình Tổng quan Kho Vận',
+    },
+    financeArAp: {
+        src: '/hdsd/screenshots/19-finance-ar-ap.png',
+        caption: 'Quản lý Công Nợ Phải Thu (AR), Phải Trả (AP), Đối Soát Hóa Đơn & Sao Kê Ngân Hàng',
+        alt: 'Màn hình Công nợ & Kế toán',
+    },
+    sysSettings: {
+        src: '/hdsd/screenshots/20-sys-settings-rbac.png',
+        caption: 'Cài đặt Hệ thống, Tài khoản nhân sự, Phân quyền RBAC & Ma trận phê duyệt',
+        alt: 'Màn hình Cài đặt & Phân quyền hệ thống',
+    },
 }
 
 const MODULE_SECTIONS: ModuleGuideSection[] = [
@@ -359,31 +394,56 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
         steps: [
             {
                 stepNo: '1',
-                title: 'Quản Lý Danh Mục Sản Phẩm (SKU Rượu)',
+                title: 'Quản Lý Danh Mục Sản Phẩm (SKU Rượu) & Tasting Note',
                 actor: 'Thu Mua / Quản Lý Danh Mục',
                 screenPath: 'Danh Mục → Sản Phẩm (/dashboard/products)',
                 details: [
-                    'Tra cứu nhanh theo mã SKU, tên chai rượu, nhà sản xuất, quốc gia hoặc vùng trồng nho.',
-                    'Khi thêm SKU mới, nhập đầy đủ dung tích (750ml/1500ml), nồng độ cồn (ABV), quy cách thùng và thuế suất.',
+                    'Tra cứu nhanh theo tên rượu, mã SKU, nhà sản xuất, quốc gia, loại vang (Đỏ/Trắng/Rosé) hoặc trạng thái còn/hết hàng.',
+                    'Bấm "+ Thêm Sản Phẩm" để tạo SKU mới: nhập đủ tên thương mại, tên xuất hóa đơn (theo hồ sơ Tự Công Bố), dung tích (750ml/1500ml), nồng độ cồn (ABV%), quy cách thùng (6/12 chai) và thuế suất GTGT (8% hoặc 10%).',
+                    'Chuyển sang tab "Quản lý Tasting Note & Hồ sơ" để cập nhật mô tả hương vị, ảnh chai rượu và tài liệu Tự Công Bố phục vụ Sales gửi khách.',
                 ],
             },
             {
                 stepNo: '2',
+                title: 'Quản Lý Nhà Cung Cấp & Pháp Nhân Nội Bộ',
+                actor: 'Thu Mua / Kế Toán',
+                screenPath: 'Danh Mục → Nhà Cung Cấp (/dashboard/suppliers)',
+                details: [
+                    'Lưu trữ hồ sơ Nhà cung cấp nước ngoài (Winery / Négociant / Forwarder) kèm đồng tiền thanh toán mặc định (USD / EUR / AUD) và điều khoản Incoterms.',
+                    'Khi phát sinh giao dịch mua bán nội bộ giữa 2 công ty (Ly\'s Cellar mua lại hàng từ Thắng Ân), đảm bảo đã khai báo Thắng Ân trong danh sách Nhà Cung Cấp của hệ thống.',
+                ],
+            },
+            {
+                stepNo: '3',
                 title: 'Tạo Hồ Sơ Khách Hàng & Liên Kết Chuỗi Chi Nhánh Con',
                 actor: 'Sales / Kế Toán Công Nợ',
                 screenPath: 'Danh Mục → Khách Hàng (/dashboard/customers)',
                 details: [
-                    'Nhập chính xác Tên pháp lý, Mã Số Thuế (MST), địa chỉ xuất hóa đơn, Kênh bán (HORECA / Wholesale / VIP) và hạn mức tín dụng.',
-                    'Với chuỗi nhà hàng/khách sạn nhiều điểm bán: tạo Khách Hàng Mẹ giữ MST & công nợ tổng, sau đó gắn các Chi Nhánh Con làm điểm giao nhận riêng.',
+                    'Nhập chính xác Tên pháp lý, Mã Số Thuế (MST), địa chỉ xuất hóa đơn, Kênh bán (HORECA / Wholesale / VIP / Direct) và Hạn mức tín dụng (Credit Limit).',
+                    'Với chuỗi nhà hàng/khách sạn nhiều điểm bán: tạo Khách Hàng Mẹ (COMPANY) giữ MST & công nợ tổng, sau đó gắn các Chi Nhánh Con (BRANCH) làm điểm giao nhận riêng.',
+                    'Với khách hàng nội bộ Ly\'s Cellar (khi Thắng Ân xuất bán cho LYS), kiểm tra đúng MST và địa chỉ của Ly\'s Cellar để xuất hóa đơn VAT chuẩn.',
                 ],
                 callout: {
                     type: 'tip',
-                    title: 'Lưu ý xuất hóa đơn cho chuỗi chi nhánh',
-                    text: 'Giao hàng có thể tách theo từng địa chỉ chi nhánh con trên Lệnh Giao Hàng (DO), nhưng hóa đơn VAT và đối soát công nợ sẽ tự động quy về đúng pháp nhân công ty mẹ.',
+                    title: 'Lưu ý xuất hóa đơn & thu tiền cho chuỗi chi nhánh',
+                    text: 'Giao hàng có thể tách theo từng địa chỉ chi nhánh con trên Lệnh Giao Hàng (DO), nhưng hóa đơn VAT và đối soát công nợ sẽ tự động quy về đúng pháp nhân công ty mẹ (dùng tab "Thu Tiền Cty Mẹ" trong Tài Chính).',
                 },
             },
+            {
+                stepNo: '4',
+                title: 'Quản Lý Hợp Đồng Nguyên Tắc & Điều Khoản Thương Mại',
+                actor: 'Sales / Kế Toán / Pháp Lý',
+                screenPath: 'Danh Mục → Hợp Đồng (/dashboard/contracts)',
+                details: [
+                    'Tạo hợp đồng khung theo năm với khách hàng HORECA hoặc đại lý: đính kèm file PDF đã ký, thời hạn hiệu lực, hạn mức công nợ và điều khoản thanh toán (NET30 / NET60).',
+                    'Liên kết hợp đồng vào Đơn Bán Hàng (SO) để hệ thống tự động kế thừa điều khoản thanh toán và theo dõi doanh số lũy kế theo hợp đồng.',
+                ],
+            },
         ],
-        screenshots: [],
+        screenshots: [
+            { ...SCREENSHOTS.mdmProducts, caption: 'Hình 2.1: Danh mục Sản Phẩm (SKU Rượu) theo dõi tồn kho, giá buôn/lẻ và tab Tasting Note' },
+            { ...SCREENSHOTS.mdmCustomers, caption: 'Hình 2.2: Quản lý Khách Hàng phân cấp Công ty mẹ — Chi nhánh con & hạn mức công nợ' },
+        ],
     },
     {
         key: 'procurement',
@@ -398,27 +458,48 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
         steps: [
             {
                 stepNo: '1',
-                title: 'Lập & Duyệt Đơn Đặt Hàng (PO)',
+                title: 'Lập & Duyệt Đơn Đặt Hàng (PO) Theo Đúng Pháp Nhân',
                 actor: 'Thu Mua',
                 screenPath: 'Mua Hàng → Đơn Mua Hàng (/dashboard/procurement)',
                 details: [
-                    'Bấm "Tạo PO Mới", chọn Nhà cung cấp, đồng tiền thanh toán (USD / EUR / AUD / VND) và danh sách SKU.',
-                    'Hoàn tất kiểm tra đơn giá nhập rồi bấm Gửi Duyệt / Phê Duyệt để PO chuyển trạng thái sẵn sàng nhận hàng.',
+                    'Bấm "+ Tạo PO Mới", chọn Pháp Nhân mua hàng (Thắng Ân TA cho hàng nhập khẩu trực tiếp hoặc Ly\'s Cellar LC cho đơn mua nội bộ/mua lại từ Thắng Ân).',
+                    'Chọn Nhà cung cấp, đồng tiền thanh toán (USD / EUR / AUD / VND), tỷ giá quy đổi, điều khoản Incoterms (EXW / FOB / CIF) và danh sách SKU kèm số lượng đặt.',
+                    'Kiểm tra đơn giá nhập, bấm "Gửi Duyệt" để Trưởng bộ phận / CEO phê duyệt chuyển PO sang trạng thái Đã Duyệt (APPROVED), mở khóa cho Thủ Kho nhận hàng.',
                 ],
                 callout: {
                     type: 'warning',
                     title: 'Điểm kiểm tra bắt buộc khi hàng về kho',
-                    text: 'Nếu Thủ kho báo không chọn được mã PO trong màn hình tạo GR, Thu Mua kiểm tra lại PO đã được bấm Duyệt hay vẫn đang là Nháp.',
+                    text: 'Nếu Thủ kho báo không chọn được mã PO trong màn hình tạo GR, Thu Mua kiểm tra lại PO đã được bấm Duyệt hay vẫn đang là Nháp (DRAFT).',
                 },
             },
             {
                 stepNo: '2',
+                title: 'Theo Dõi Lô Hàng Nhập Khẩu (Shipment) & Tờ Khai Hải Quan',
+                actor: 'Thu Mua / Xuất Nhập Khẩu',
+                screenPath: 'Mua Hàng → Lô Hàng (/dashboard/shipments & /declarations)',
+                details: [
+                    'Gắn mã PO vào Lô Hàng (Shipment / Container) để cập nhật số Bill of Lading (B/L), tàu/chuyến bay, ETA dự kiến và tiến độ thông quan.',
+                    'Lưu số Tờ Khai Hải Quan (Declaration No) và các chứng từ CO/CQ phục vụ đối soát thuế và kiểm tra nguồn gốc xuất xứ.',
+                ],
+            },
+            {
+                stepNo: '3',
+                title: 'Phân Bổ Giá Vốn Thực Tế (Landed Cost) & Tem Rượu',
+                actor: 'Kế Toán Giá Thành / Thu Mua',
+                screenPath: 'Mua Hàng → Tính Giá Vốn (/dashboard/costing) & Tem Rượu (/dashboard/stamps)',
+                details: [
+                    'Tạo chiến dịch phân bổ chi phí (Landed Cost) cho lô hàng: nhập Thuế nhập khẩu, Thuế Tiêu Thụ Đặc Biệt (SCT), cước tàu, phí kho bãi/lưu cont để hệ thống tính ra giá vốn đơn vị thực tế (Unit Landed Cost) cho từng chai.',
+                    'Đăng ký dải Tem Rượu Nhập Khẩu đã mua và ghi nhận số tem đã dán lên từng lô hàng (WineStampUsage) trước khi xuất bán.',
+                ],
+            },
+            {
+                stepNo: '4',
                 title: 'Kiểm Đếm & Lập Phiếu Nhập Kho (GR)',
                 actor: 'Thủ Kho',
-                screenPath: 'Kho Vận → Phiếu Nhập Kho (GR)',
+                screenPath: 'Kho Vận → Phiếu Nhập Kho (GR) (/dashboard/warehouse)',
                 details: [
-                    'Chọn mã PO đã duyệt, chỉ định kho đích (mặc định Kho Thường Tín WH-TA-TT cho hàng nguyên cont).',
-                    'Nhập số lượng thực nhận, số lô (Batch/Lot) và xác nhận nhập kho để cộng tồn sẵn sàng ngay.',
+                    'Vào tab Nhập Kho (GR), chọn mã PO đã duyệt, chỉ định kho đích (mặc định Kho Thường Tín WH-TA-TT cho hàng nguyên cont của Thắng Ân, hoặc WH-LYS-SR cho đơn mua của LYS).',
+                    'Nhập số lượng thực nhận, niên vụ (Vintage), chọn vị trí kệ lưu trữ và bấm "Xác Nhận Nhập Kho". Hệ thống tự động tạo lô StockLot gắn ownerEntityId theo pháp nhân của PO.',
                 ],
             },
         ],
@@ -451,13 +532,23 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
             },
             {
                 stepNo: '2',
-                title: 'Kiểm Tra Margin & Lên Đơn Tập Trung (SO)',
+                title: 'Lập Báo Giá (Quotation) & Kiểm Tra Margin Trước Khi Chốt',
+                actor: 'Sales & Sale Admin',
+                screenPath: 'Bán Hàng → Báo Giá (/dashboard/quotations) & Check Margin (/dashboard/margin)',
+                details: [
+                    'Dùng công cụ Check Margin (/dashboard/margin) để nhập danh sách SKU và mức giá/chiết khấu dự kiến, đối chiếu trực tiếp với giá vốn (COGS) và tỷ suất lợi nhuận gộp (GP%) mục tiêu.',
+                    'Tạo Báo Giá (/dashboard/quotations) gửi khách hàng (xuất file Excel/PDF chuẩn). Khi khách xác nhận, bấm "Chuyển thành Đơn Hàng (SO)" để giữ nguyên toàn bộ SKU và đơn giá đã báo.',
+                ],
+            },
+            {
+                stepNo: '3',
+                title: 'Lên Đơn Hàng Tập Trung (SO) & Duyệt 1 Bước',
                 actor: 'Sales & Sale Admin',
                 screenPath: 'Bán Hàng → Đơn Bán Hàng (/dashboard/sales)',
                 details: [
-                    'Dùng công cụ Check Margin để đối chiếu giá bán dự kiến với giá vốn (COGS) và tỷ suất GP% mục tiêu.',
                     'Tại danh sách Đơn Bán Hàng tập trung, lọc nhanh theo 4 pill: Tất cả | Thương Mại | Ký Gửi | Tasting.',
-                    'Khi bấm "+ Tạo Đơn Mới", chọn chính xác Loại đơn (Đơn Thương Mại / Đơn Ký Gửi / Đơn Tasting), thêm SKU và để Sale Admin duyệt 1 bước.',
+                    'Khi bấm "+ Tạo Đơn Mới", chọn chính xác Loại đơn (Đơn Thương Mại STANDARD / Đơn Ký Gửi CONSIGNMENT / Đơn Tasting TASTING), chọn Pháp Nhân xuất tuyến (TA hoặc LC), Khách hàng và Kênh bán.',
+                    'Thêm SKU, kiểm tra hạn mức công nợ & giá sàn tối thiểu, lưu Nháp hoặc gửi Sale Admin bấm "Duyệt Đơn" (1 bước) để đẩy sang Kho xuất DO.',
                 ],
                 callout: {
                     type: 'tip',
@@ -465,11 +556,39 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
                     text: 'Đơn Ký Gửi gắn nhãn màu hổ phách trên danh sách chung, có nút "Chốt Ký Gửi" nhanh và bị khóa xuất hóa đơn trực tiếp để tránh xuất sai VAT.',
                 },
             },
+            {
+                stepNo: '4',
+                title: 'Chỉnh Sửa Đơn Nháp, Đánh Dấu Miễn Hóa Đơn VAT & Đồng Bộ VNPT',
+                actor: 'Sale Admin / Kế Toán',
+                screenPath: 'Chi Tiết Đơn Hàng (/dashboard/sales)',
+                details: [
+                    'Với đơn ở trạng thái Nháp (DRAFT), bấm "Sửa Đơn" để điều chỉnh khách hàng, kênh bán, pháp nhân, chiết khấu hoặc số lượng SKU trước khi duyệt.',
+                    'Với khách lẻ không lấy hóa đơn hoặc tiêu dùng nội bộ: dùng nút "Miễn Hóa Đơn VAT" (nhập rõ lý do) để loại đơn khỏi danh sách chờ xuất VNPT.',
+                ],
+            },
+            {
+                stepNo: '5',
+                title: 'Giao Dịch Mua Bán Nội Bộ Đa Pháp Nhân (Thắng Ân Xuất Bán Cho LYS)',
+                actor: 'Sales / Kế Toán (TA) & Thu Mua / Thủ Kho (LC)',
+                screenPath: 'Bán Hàng (SO) → Xuất Kho (DO) & Mua Hàng (PO) → Nhập Kho (GR)',
+                details: [
+                    'Nguyên tắc pháp nhân: Hàng nhập khẩu thuộc sở hữu Thắng Ân (TA) không thể xuất bán trực tiếp dưới đơn hàng của Ly\'s Cellar (LC). Hệ thống sẽ chặn xuất kho (DO) nếu pháp nhân lô hàng khác pháp nhân đơn hàng.',
+                    'Phía Thắng Ân (Bên bán TA): Tạo Đơn Bán Hàng (STANDARD SO) chọn pháp nhân Thắng Ân, khách hàng là Ly\'s Cellar → Thủ Kho tạo DO xuất từ kho bán hàng Thắng Ân (WH-TA-GVM) → Kế Toán lập ARInvoice / xuất hóa đơn VAT VNPT.',
+                    'Phía Ly\'s Cellar (Bên mua LC): Tạo Đơn Mua Hàng (PO) chọn pháp nhân Ly\'s Cellar, nhà cung cấp là Thắng Ân → Thủ Kho lập Phiếu Nhập Kho (GR) vào kho LYS (WH-LYS-SR) để sinh lô tồn kho mới mang ownerEntityId = LC → Kế Toán ghi nhận APInvoice đối trừ công nợ với TA.',
+                ],
+                callout: {
+                    type: 'danger',
+                    title: 'Không dùng Chuyển Kho Nội Bộ (TO) thay cho giao dịch mua bán TA → LYS',
+                    text: 'Phiếu Chuyển Kho (TO) chỉ thay đổi vị trí vật lý và GIỮ NGUYÊN chủ sở hữu pháp nhân của lô hàng (vẫn là TA), không phát sinh doanh thu hay công nợ. Nếu chỉ chuyển kho bằng TO, LYS vẫn không thể xuất DO bán hàng cho khách.',
+                },
+            },
         ],
         screenshots: [
-            { ...SCREENSHOTS.salesUnified, caption: 'Hình 4.1: Danh sách Đơn Hàng tập trung phân biệt Thương Mại / Ký Gửi / Tasting' },
-            { ...SCREENSHOTS.salesDrawer, caption: 'Hình 4.2: Drawer Tạo Đơn Mới chọn rõ 3 loại đơn ngay ở bước đầu' },
-            { ...SCREENSHOTS.invoiceGuard, caption: 'Hình 4.3: Banner khóa xuất hóa đơn trực tiếp trên Đơn Ký Gửi' },
+            { ...SCREENSHOTS.salesPriceList, caption: 'Hình 4.1: Thiết lập Bảng Giá niêm yết & giá bán theo kênh (HORECA / Wholesale / VIP)' },
+            { ...SCREENSHOTS.salesMargin, caption: 'Hình 4.2: Công cụ Check Margin đối chiếu giá bán dự kiến với giá vốn COGS & tỷ suất GP%' },
+            { ...SCREENSHOTS.salesUnified, caption: 'Hình 4.3: Danh sách Đơn Hàng tập trung phân biệt Thương Mại / Ký Gửi / Tasting' },
+            { ...SCREENSHOTS.salesDrawer, caption: 'Hình 4.4: Drawer Tạo Đơn Mới chọn rõ 3 loại đơn ngay ở bước đầu' },
+            { ...SCREENSHOTS.invoiceGuard, caption: 'Hình 4.5: Banner khóa xuất hóa đơn trực tiếp trên Đơn Ký Gửi' },
         ],
     },
     {
@@ -485,12 +604,23 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
         steps: [
             {
                 stepNo: '1',
+                title: 'Tra Cứu Tồn Kho Thực Tế, Hàng Giữ Chỗ & Vị Trí Kệ Thân Thiện',
+                actor: 'Thủ Kho & Sales',
+                screenPath: 'Kho Vận → Tổng Quan Tồn Kho (/dashboard/warehouse)',
+                details: [
+                    'Xem tồn kho tách bạch theo từng kho vật lý: Kho Thường Tín (WH-TA-TT), Kho Thắng Ân GVM (WH-TA-GVM), Kho Showroom LYS (WH-LYS-SR) và các Kho Ký Gửi Khách Hàng (WH-CSG-...).',
+                    'Theo dõi 3 chỉ số trên mỗi SKU: Tồn Vật Lý, Đang Giữ Chỗ (Reserved bởi SO/DO chưa xuất) và Tồn Khả Dụng (Available) để báo giá/lên đơn chính xác.',
+                    'Hệ thống hiển thị tên vị trí kệ tiếng Việt thân thiện (ví dụ: Kệ hàng lẻ, Khu vực cửa sổ) giúp Thủ Kho tìm chai nhanh không cần nhớ mã kỹ thuật.',
+                ],
+            },
+            {
+                stepNo: '2',
                 title: 'Chuyển Kho Nội Bộ (TO): Từ WH-TA-TT Sang Kho Giao Bán',
                 actor: 'Thủ Kho',
                 screenPath: 'Kho Vận → Chuyển Kho (/dashboard/transfers)',
                 details: [
-                    'Tạo Lệnh Chuyển Kho (TO) từ Kho Thường Tín (WH-TA-TT) đến Kho Thắng Ân GVM (WH-TA-GVM) hoặc Showroom (WH-LYS-SR).',
-                    'Thủ kho nhận kiểm đếm thực tế và bấm "Xác Nhận Nhận Hàng" để tồn kho dịch chuyển chính thức.',
+                    'Tạo Lệnh Chuyển Kho (TO) từ Kho Thường Tín (WH-TA-TT) đến Kho Thắng Ân GVM (WH-TA-GVM) hoặc Showroom (WH-LYS-SR), chọn đúng SKU, niên vụ và số lượng.',
+                    'Thủ kho xuất hàng theo Pick List gợi ý FIFO, sau đó Thủ kho nhận kiểm đếm thực tế và bấm "Xác Nhận Nhận Hàng" để tồn kho dịch chuyển chính thức.',
                 ],
                 callout: {
                     type: 'danger',
@@ -499,17 +629,18 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
                 },
             },
             {
-                stepNo: '2',
-                title: 'Xuất Kho Giao Hàng (DO) Theo Lô FIFO/FEFO',
+                stepNo: '3',
+                title: 'Xuất Kho Giao Hàng (DO) Theo Lô FIFO/FEFO & Khớp Pháp Nhân',
                 actor: 'Thủ Kho',
-                screenPath: 'Kho Vận → Xuất Kho (DO)',
+                screenPath: 'Kho Vận → Xuất Kho (DO) (/dashboard/warehouse)',
                 details: [
-                    'Mở tab Lệnh Giao Hàng (DO), chọn mã SO đã duyệt và đảm bảo khớp pháp nhân kho (TA / LC).',
-                    'Với Đơn Ký Gửi (CONSIGNMENT), khi Thủ Kho chốt "Đã Xuất Kho", hệ thống tự động trừ kho vật lý và cộng tồn vào Kho Ký Gửi Khách Hàng (WH-CSG-...).',
+                    'Mở tab Lệnh Giao Hàng (DO), chọn mã SO đã duyệt và đảm bảo khớp đúng pháp nhân kho (TA xuất từ WH-TA-GVM, LC xuất từ WH-LYS-SR).',
+                    'Nhặt hàng theo vị trí kệ gợi ý FIFO/FEFO (hỗ trợ tách lấy từ nhiều vị trí kệ nếu 1 kệ không đủ), in Phiếu Xuất Kho (PDF) kèm giao hàng.',
+                    'Khi giao xong bấm "Đã Giao Hàng" (DELIVERED) để trừ tồn vật lý & sinh bút toán giá vốn COGS; với Đơn Ký Gửi (CONSIGNMENT), hệ thống tự động cộng tồn vào Kho Ký Gửi Khách Hàng (WH-CSG-...).',
                 ],
             },
             {
-                stepNo: '3',
+                stepNo: '4',
                 title: 'Ký Gửi Dài Hạn / Ngắn Hạn (1–5 Ngày): Tất Toán & Hoàn Hàng TH-',
                 actor: 'Sales lập lệnh → Thủ Kho đếm nhận',
                 screenPath: 'Ký Gửi (/dashboard/consignment) hoặc nút Chốt Ký Gửi trên SO',
@@ -523,12 +654,23 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
                     text: '1) Nếu hàng hoàn về có chai bị vỡ hoặc hỏng tem: CỨ NHẬP TẤT CẢ VỀ KHO TRƯỚC qua phiếu TH- để chốt chứng từ hoàn, sau đó lập phiếu Hủy/Hao hụt riêng tại Kho.\n2) Không dùng /dashboard/returns (Trả hàng sau hóa đơn) để hoàn hàng ký gửi.',
                 },
             },
+            {
+                stepNo: '5',
+                title: 'Kiểm Kê Chu Kỳ (Stock Count) & Điều Chỉnh Sai Lệch',
+                actor: 'Thủ Kho & Kế Toán / CEO',
+                screenPath: 'Kho Vận → Kiểm Kê Kho (/dashboard/stock-count)',
+                details: [
+                    'Tạo phiên kiểm kê theo kho (ví dụ Showroom cuối tháng hoặc Thường Tín hàng quý), nhập số lượng đếm thực tế cho từng SKU/vị trí.',
+                    'Hệ thống tự tính chênh lệch thừa/thiếu; sau khi Kế Toán / CEO duyệt phiên kiểm kê, tồn kho khả dụng (qty_available) mới được điều chỉnh bù trừ chính thức.',
+                ],
+            },
         ],
         screenshots: [
-            { ...SCREENSHOTS.transfers, caption: 'Hình 5.1: Điều chuyển tồn kho giữa Thường Tín, GVM và Showroom' },
-            { ...SCREENSHOTS.do, caption: 'Hình 5.2: Lệnh Giao Hàng (DO) xuất theo SO đã duyệt' },
-            { ...SCREENSHOTS.csgOverview, caption: 'Hình 5.3: Tổng quan Kho Ký Gửi & đối soát tiêu thụ' },
-            { ...SCREENSHOTS.csgReturn, caption: 'Hình 5.4: Tạo Lệnh Hoàn Hàng Ký Gửi (TH-) cho Thủ Kho kiểm đếm' },
+            { ...SCREENSHOTS.wmsOverview, caption: 'Hình 5.1: Tổng quan Tồn Kho theo từng kho vật lý & vị trí kệ thân thiện' },
+            { ...SCREENSHOTS.transfers, caption: 'Hình 5.2: Điều chuyển tồn kho giữa Thường Tín, GVM và Showroom' },
+            { ...SCREENSHOTS.do, caption: 'Hình 5.3: Lệnh Giao Hàng (DO) xuất theo SO đã duyệt' },
+            { ...SCREENSHOTS.csgOverview, caption: 'Hình 5.4: Tổng quan Kho Ký Gửi & đối soát tiêu thụ' },
+            { ...SCREENSHOTS.csgReturn, caption: 'Hình 5.5: Tạo Lệnh Hoàn Hàng Ký Gửi (TH-) cho Thủ Kho kiểm đếm' },
         ],
     },
     {
@@ -555,16 +697,36 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
             },
             {
                 stepNo: '2',
-                title: 'Xuất Hóa Đơn Điện Tử VNPT Trên STANDARD SO',
-                actor: 'Kế Toán',
-                screenPath: 'Bán Hàng → Chi tiết Đơn Hàng (STANDARD)',
+                title: 'Quản Lý Công Nợ Phải Thu (AR), Ghi Thu & Thu Tiền Công Ty Mẹ',
+                actor: 'Kế Toán Công Nợ',
+                screenPath: 'Tài Chính → Công Nợ & Kế Toán (/dashboard/finance)',
                 details: [
-                    'Đơn Ký Gửi gốc tự động bị hệ thống khóa chặn xuất hóa đơn trực tiếp để tránh kê khai sai doanh thu/thuế.',
-                    'Sau khi Sales chốt ký gửi tạo thành 01 STANDARD SO mới (đã gắn sẵn giá vốn FIFO từ kho ký gửi), Kế toán kiểm tra MST và bấm phát hành hóa đơn VNPT.',
+                    'Tại tab "Phải Thu (AR)", theo dõi toàn bộ hóa đơn chưa thu/quá hạn theo từng khách hàng và bấm "Ghi Thu" khi nhận được thanh toán.',
+                    'Dùng tab "AR Aging" để kiểm soát tuổi nợ (1–30 ngày, 31–60 ngày, >90 ngày) và tab "Thu Tiền Cty Mẹ" để gạch nợ gộp cho chuỗi nhiều nhà hàng chi nhánh con.',
                 ],
             },
             {
                 stepNo: '3',
+                title: 'Quản Lý Công Nợ Phải Trả (AP), Đối Soát Hóa Đơn & Sao Kê Ngân Hàng',
+                actor: 'Kế Toán Thanh Toán',
+                screenPath: 'Tài Chính → Phải Trả (AP) / Sao Kê NH (/dashboard/finance)',
+                details: [
+                    'Theo dõi công nợ Phải Trả (AP) cho Nhà cung cấp nước ngoài, đơn vị vận chuyển và giao dịch mua hàng nội bộ giữa LYS ↔ Thắng Ân.',
+                    'Import file sao kê ngân hàng vào tab "Sao Kê NH" để hệ thống đối chiếu tự động giao dịch tiền vào/tiền ra với hóa đơn AR/AP.',
+                ],
+            },
+            {
+                stepNo: '4',
+                title: 'Xuất Hóa Đơn Điện Tử VNPT Trên STANDARD SO & Cảnh Báo Kỳ Thuế',
+                actor: 'Kế Toán',
+                screenPath: 'Bán Hàng → Chi tiết Đơn Hàng (STANDARD)',
+                details: [
+                    'Đơn Ký Gửi gốc tự động bị hệ thống khóa chặn xuất hóa đơn trực tiếp để tránh kê khai sai doanh thu/thuế.',
+                    'Sau khi Sales chốt ký gửi tạo thành 01 STANDARD SO mới (đã gắn sẵn giá vốn FIFO từ kho ký gửi), Kế toán kiểm tra MST, lưu ý cảnh báo lệch ngày/kỳ kê khai thuế (NĐ 123 & NĐ 70) và bấm đẩy nháp / phát hành hóa đơn VNPT.',
+                ],
+            },
+            {
+                stepNo: '5',
                 title: 'Đối Soát Báo Cáo Nhập Xuất Tồn (NXT) Định Kỳ',
                 actor: 'Kế Toán & Thủ Kho',
                 screenPath: 'Kho Vận → Báo Cáo NXT',
@@ -575,9 +737,10 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
             },
         ],
         screenshots: [
-            { ...SCREENSHOTS.paymentRequests, caption: 'Hình 6.1: Màn hình Đề Nghị Thanh Toán & kiểm soát ngân sách theo hạng mục' },
-            { ...SCREENSHOTS.invoiceGuard, caption: 'Hình 6.2: Khóa chặn xuất hóa đơn trực tiếp trên Đơn Ký Gửi' },
-            { ...SCREENSHOTS.nxt, caption: 'Hình 6.3: Báo cáo Nhập Xuất Tồn (NXT) cập nhật thời gian thực' },
+            { ...SCREENSHOTS.financeArAp, caption: 'Hình 6.1: Màn hình Công Nợ Phải Thu (AR), Phải Trả (AP), AR Aging & Sao Kê Ngân Hàng' },
+            { ...SCREENSHOTS.paymentRequests, caption: 'Hình 6.2: Màn hình Đề Nghị Thanh Toán & kiểm soát ngân sách theo hạng mục' },
+            { ...SCREENSHOTS.invoiceGuard, caption: 'Hình 6.3: Khóa chặn xuất hóa đơn trực tiếp trên Đơn Ký Gửi' },
+            { ...SCREENSHOTS.nxt, caption: 'Hình 6.4: Báo cáo Nhập Xuất Tồn (NXT) cập nhật thời gian thực' },
         ],
     },
     {
@@ -585,19 +748,19 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
         code: 'SYS / RBAC',
         title: 'Nhân Sự, Tài Khoản & Phân Quyền Hệ Thống (RBAC)',
         subtitle: 'Quản lý tài khoản người dùng, phân quyền vai trò chi tiết và ma trận phê duyệt',
-        routeLabel: '/dashboard/settings & /dashboard/users',
+        routeLabel: '/dashboard/settings & /dashboard/audit-log',
         roleBadges: ['Admin / IT', 'CEO / BOD', 'HR'],
         iconName: 'system',
         summary:
-            'Đảm bảo bảo mật dữ liệu doanh nghiệp bằng việc cấp đúng quyền xem giá vốn/margin, quyền duyệt đơn hàng và cấu hình ma trận phê duyệt theo từng cấp bậc nhân sự.',
+            'Đảm bảo bảo mật dữ liệu doanh nghiệp bằng việc cấp đúng quyền xem giá vốn/margin, quyền duyệt đơn hàng, cấu hình thông tin 2 pháp nhân (TA / LC) và theo dõi nhật ký thao tác toàn hệ thống.',
         steps: [
             {
                 stepNo: '1',
                 title: 'Tạo Tài Khoản & Gán Vai Trò Nhân Sự',
                 actor: 'Admin Hệ Thống / HR',
-                screenPath: 'Hệ Thống → Tài Khoản Người Dùng',
+                screenPath: 'Hệ Thống → Cài Đặt Hệ Thống (/dashboard/settings)',
                 details: [
-                    'Thêm tài khoản nhân viên mới với email nội bộ và gán vào nhóm vai trò tương ứng (Sales, Sale Admin, Thủ Kho, Thu Mua, Kế Toán).',
+                    'Thêm tài khoản nhân viên mới với email nội bộ và gán vào nhóm vai trò tương ứng (Sales Rep, Sales Manager, Sale Admin, Thủ Kho, Thu Mua, Kế Toán, Operation Manager).',
                     'Khóa/vô hiệu hóa ngay quyền truy cập khi nhân sự nghỉ việc hoặc thay đổi vị trí.',
                 ],
             },
@@ -605,14 +768,26 @@ const MODULE_SECTIONS: ModuleGuideSection[] = [
                 stepNo: '2',
                 title: 'Cấu Hình Phân Quyền (RBAC) & Ma Trận Phê Duyệt',
                 actor: 'Admin Hệ Thống / CEO',
-                screenPath: 'Hệ Thống → Phân Quyền & Ma Trận Duyệt',
+                screenPath: 'Hệ Thống → Cài Đặt → Phân Quyền & Ma Trận Duyệt (/dashboard/settings)',
                 details: [
-                    'Tích chọn chi tiết quyền Xem / Tạo / Sửa / Duyệt trên từng phân hệ chức năng (ví dụ chỉ Sale Admin/CEO mới xem được giá vốn COGS).',
-                    'Thiết lập ngưỡng giá trị hoặc điều kiện chuyển cấp phê duyệt trong Ma trận duyệt tự động.',
+                    'Tích chọn chi tiết quyền Xem / Tạo / Sửa / Duyệt trên từng phân hệ chức năng (ví dụ chỉ Sale Admin, Kế Toán, CEO mới được xem Giá vốn COGS & Check Margin).',
+                    'Thiết lập ngưỡng giá trị hoặc điều kiện chuyển cấp phê duyệt trong Ma trận duyệt tự động cho Tờ Trình, PO, SO và Đề Nghị Thanh Toán.',
+                ],
+            },
+            {
+                stepNo: '3',
+                title: 'Quản Lý Pháp Nhân (TA / LC) & Nhật Ký Kiểm Toán (Audit Log)',
+                actor: 'Admin Hệ Thống / CEO',
+                screenPath: 'Hệ Thống → Pháp Nhân & Nhật Ký Hệ Thống (/dashboard/audit-log)',
+                details: [
+                    'Cập nhật thông tin MST, địa chỉ, tài khoản ngân hàng của 2 pháp nhân Thắng Ân (TA) và Ly\'s Cellar (LC) để đồng bộ lên mẫu in PDF và hóa đơn điện tử VNPT.',
+                    'Tra cứu Nhật Ký Kiểm Toán (/dashboard/audit-log) để kiểm tra lịch sử ai đã tạo, sửa, duyệt hoặc xóa chứng từ theo thời gian thực.',
                 ],
             },
         ],
-        screenshots: [],
+        screenshots: [
+            { ...SCREENSHOTS.sysSettings, caption: 'Hình 7.1: Quản lý Tài Khoản, Phân Quyền RBAC & Cấu Hình Hệ Thống' },
+        ],
     },
 ]
 
@@ -746,10 +921,28 @@ const STAGES: StageSection[] = [
                     text: 'Nếu khách gửi hàng đi sự kiện, thử rượu hoặc đặt tủ trưng bày (chưa chốt mua đứt 100%), BẮT BUỘC chọn "Đơn Ký Gửi". Nếu tạo nhầm sang Đơn Thương Mại, hệ thống sẽ ghi nhận công nợ và cho xuất hóa đơn sai bản chất.',
                 },
             },
+            {
+                stepNo: '3.3',
+                title: 'Trường Hợp Đặc Biệt: Thắng Ân (TA) Xuất Bán Nội Bộ Cho Ly\'s Cellar (LC)',
+                actor: 'Sales / Kế Toán (TA) & Thu Mua / Thủ Kho (LC)',
+                screenPath: 'Bán Hàng (SO) + Xuất Kho (DO) & Mua Hàng (PO) + Nhập Kho (GR)',
+                details: [
+                    'Khi Ly\'s Cellar cần lấy hàng từ Thắng Ân để xuất bán B2B/B2C, phải thực hiện đủ 2 đầu giao dịch mua - bán giữa 2 pháp nhân (không dùng Phiếu Chuyển Kho TO vì TO không đổi chủ sở hữu pháp nhân của lô hàng).',
+                    'Đầu bán (Thắng Ân - TA): Tạo STANDARD SO (Pháp nhân: Thắng Ân, Khách hàng: Ly\'s Cellar) → Duyệt SO → Tạo DO xuất từ kho WH-TA-GVM → Phát hành hóa đơn ARInvoice / VNPT.',
+                    'Đầu mua (Ly\'s Cellar - LC): Tạo PO (Pháp nhân: Ly\'s Cellar, NCC: Thắng Ân) → Duyệt PO → Tạo GR nhập vào kho WH-LYS-SR để tạo lô StockLot mang pháp nhân LC → Ghi nhận APInvoice đối trừ công nợ nội bộ.',
+                ],
+                callout: {
+                    type: 'warning',
+                    title: 'Lưu ý khóa kiểm soát pháp nhân khi xuất kho',
+                    text: 'WMS luôn kiểm tra khớp 3 yếu tố: Pháp nhân SO = Pháp nhân Kho xuất = Chủ sở hữu lô hàng (ownerEntityId). Chỉ sau khi LYS hoàn tất GR nhập kho từ PO, lô hàng mới mang pháp nhân LC để xuất bán ra ngoài.',
+                },
+            },
         ],
         screenshots: [
-            { ...SCREENSHOTS.salesUnified, caption: 'Hình 3.1: Danh sách Đơn Hàng tập trung với bộ lọc nhanh Tất cả / Thương Mại / Ký Gửi / Tasting' },
-            { ...SCREENSHOTS.salesDrawer, caption: 'Hình 3.2: Drawer tạo mới cho phép chọn rõ 3 loại đơn ngay từ đầu' },
+            { ...SCREENSHOTS.salesPriceList, caption: 'Hình 3.1: Bảng Giá niêm yết & giá bán theo từng kênh phân phối' },
+            { ...SCREENSHOTS.salesMargin, caption: 'Hình 3.2: Công cụ Check Margin kiểm tra lợi nhuận gộp trước khi chốt đơn' },
+            { ...SCREENSHOTS.salesUnified, caption: 'Hình 3.3: Danh sách Đơn Hàng tập trung với bộ lọc nhanh Tất cả / Thương Mại / Ký Gửi / Tasting' },
+            { ...SCREENSHOTS.salesDrawer, caption: 'Hình 3.4: Drawer tạo mới cho phép chọn rõ 3 loại đơn ngay từ đầu' },
         ],
     },
     {
@@ -782,7 +975,8 @@ const STAGES: StageSection[] = [
             },
         ],
         screenshots: [
-            { ...SCREENSHOTS.do, caption: 'Hình 4.1: Quản lý Lệnh Giao Hàng (DO) xuất từ kho bán hàng & theo dõi trạng thái giao' },
+            { ...SCREENSHOTS.wmsOverview, caption: 'Hình 4.1: Tổng quan Tồn Kho & Vị trí kệ thân thiện trước khi nhặt hàng xuất kho' },
+            { ...SCREENSHOTS.do, caption: 'Hình 4.2: Quản lý Lệnh Giao Hàng (DO) xuất từ kho bán hàng & theo dõi trạng thái giao' },
         ],
     },
     {
@@ -872,7 +1066,8 @@ const STAGES: StageSection[] = [
         ],
         screenshots: [
             { ...SCREENSHOTS.invoiceGuard, caption: 'Hình 6.1: Cơ chế khóa chặn xuất hóa đơn trực tiếp trên Đơn Ký Gửi trong Drawer chi tiết' },
-            { ...SCREENSHOTS.nxt, caption: 'Hình 6.2: Báo Cáo Nhập Xuất Tồn Kho (NXT) đối soát Tồn Đầu Kỳ, Nhập, Xuất và Tồn Cuối Kỳ' },
+            { ...SCREENSHOTS.financeArAp, caption: 'Hình 6.2: Quản lý Công Nợ Phải Thu (AR), Phải Trả (AP) & Đối Soát Sao Kê' },
+            { ...SCREENSHOTS.nxt, caption: 'Hình 6.3: Báo Cáo Nhập Xuất Tồn Kho (NXT) đối soát Tồn Đầu Kỳ, Nhập, Xuất và Tồn Cuối Kỳ' },
         ],
     },
 ]
