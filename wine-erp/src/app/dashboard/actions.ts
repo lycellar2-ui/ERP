@@ -1344,7 +1344,7 @@ const DASHBOARD_ROLE_MATCHERS: Record<string, string[]> = {
     SALES_MGR: ['SALES_MGR', 'Sales Manager', 'CBO', 'MANAGER', 'TP', 'TRUONG_PHONG', 'Trưởng Phòng'],
     SALES_ADMIN: ['SALES_ADMIN', 'SALE_ADMIN', 'Sales Admin', 'Sale Admin', 'sale admin'],
     THU_KHO: ['THU_KHO', 'Thủ Kho', 'THU_KHO_TRUONG', 'WAREHOUSE_MANAGER'],
-    THU_MUA: ['THU_MUA', 'Thu Mua', 'PURCHASING'],
+    THU_MUA: ['THU_MUA', 'Thu Mua', 'PURCHASING', 'XNK', 'Xuất Nhập Khẩu'],
     SALES_REP: ['SALES_REP', 'Sales Rep', 'SALES', 'Nhân Viên Kinh Doanh'],
 }
 
