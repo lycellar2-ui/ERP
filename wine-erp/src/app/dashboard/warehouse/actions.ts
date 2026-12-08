@@ -544,6 +544,14 @@ export type GRLineInput = {
     unitLandedCost?: number
 }
 
+function resolveUnitsPerCase(uom?: string | null, productUnitsPerCase?: number | null): number {
+    if (uom === 'CASE_12') return 12
+    if (uom === 'CASE_6') return 6
+    if (uom === 'CASE_3') return 3
+    if (uom === 'CASE_1') return 1
+    return productUnitsPerCase && productUnitsPerCase > 0 ? productUnitsPerCase : 6
+}
+
 // ── List Goods Receipts ───────────────────────────
 export async function getGoodsReceipts(filters: {
     status?: string
@@ -580,12 +588,7 @@ export async function getGoodsReceipts(filters: {
         const totalQtyReceived = gr.lines.reduce((s, l) => s + Number(l.qtyReceived), 0)
         const totalCases = gr.lines.reduce((s, l) => {
             const poLine = gr.po?.lines?.find(pol => pol.productId === l.productId)
-            let u = 6
-            if (poLine?.uom === 'CASE_12') u = 12
-            else if (poLine?.uom === 'CASE_6') u = 6
-            else if (poLine?.uom === 'CASE_3') u = 3
-            else if (poLine?.uom === 'CASE_1' || poLine?.uom === 'BOTTLE') u = 1
-            else if (l.product?.unitsPerCase) u = l.product.unitsPerCase
+            const u = resolveUnitsPerCase(poLine?.uom, l.product?.unitsPerCase)
             return s + Number(l.qtyReceived) / u
         }, 0)
 
@@ -628,12 +631,7 @@ export async function getPOsForReceiving() {
         poNo: p.poNo,
         supplierName: p.supplier.name,
         lines: p.lines.map(l => {
-            let u = 6
-            if (l.uom === 'CASE_12') u = 12
-            else if (l.uom === 'CASE_6') u = 6
-            else if (l.uom === 'CASE_3') u = 3
-            else if (l.uom === 'CASE_1' || l.uom === 'BOTTLE') u = 1
-            else if (l.product.unitsPerCase) u = l.product.unitsPerCase
+            const u = resolveUnitsPerCase(l.uom, l.product.unitsPerCase)
 
             const qty = Number(l.qtyOrdered)
             return {
@@ -658,11 +656,22 @@ export async function createGoodsReceipt(input: {
     warehouseId: string
     shipmentId?: string
     autoConfirm?: boolean
+    receivedDate?: string
     lines: GRLineInput[]
 }): Promise<{ success: boolean; grId?: string; grNo?: string; error?: string }> {
     try {
         const validated = parseOrThrow(GoodsReceiptCreateSchema, input)
-        const { poId, warehouseId, shipmentId, autoConfirm, lines } = validated
+        const { poId, warehouseId, shipmentId, autoConfirm, receivedDate, lines } = validated
+
+        // Validate all selected locations belong to the selected warehouse
+        const locationIds = Array.from(new Set(lines.map(l => l.locationId)))
+        const validLocations = await prisma.location.findMany({
+            where: { id: { in: locationIds }, warehouseId },
+            select: { id: true },
+        })
+        if (validLocations.length !== locationIds.length) {
+            return { success: false, error: 'Vị trí lưu kho không thuộc kho tiếp nhận đã chọn. Vui lòng chọn lại vị trí kho!' }
+        }
 
         // Get PO to validate
         const po = await prisma.purchaseOrder.findUnique({
@@ -683,6 +692,7 @@ export async function createGoodsReceipt(input: {
 
         // Generate GR number: GR-YYMM-NNNN (atomic — collision-safe)
         const now = new Date()
+        const receiptDate = parseDateWithCurrentTime(receivedDate)
         const yy = String(now.getFullYear()).slice(-2)
         const mm = String(now.getMonth() + 1).padStart(2, '0')
         const prefix = `GR-${yy}${mm}-`
@@ -704,7 +714,7 @@ export async function createGoodsReceipt(input: {
                     shipmentId: shipmentId ?? null,
                     status: autoConfirm ? 'CONFIRMED' : 'DRAFT',
                     confirmedBy: autoConfirm ? confirmerId : null,
-                    confirmedAt: autoConfirm ? now : null,
+                    confirmedAt: autoConfirm ? receiptDate : null,
                 },
             })
 
@@ -746,7 +756,7 @@ export async function createGoodsReceipt(input: {
                         qtyReceived: line.qtyReceived,
                         qtyAvailable: autoConfirm ? line.qtyReceived : 0,
                         unitLandedCost: line.unitLandedCost ?? 0,
-                        receivedDate: now,
+                        receivedDate: receiptDate,
                         vintage: vintageInt != null && !isNaN(vintageInt) ? vintageInt : null,
                         status: autoConfirm ? 'AVAILABLE' : 'PENDING',
                     },
@@ -799,6 +809,10 @@ export async function createGoodsReceipt(input: {
         }
 
         revalidateCache('wms')
+        if (autoConfirm) {
+            revalidateCache('transfers')
+            revalidatePath('/dashboard/transfers')
+        }
         revalidatePath('/dashboard/warehouse')
         revalidatePath('/dashboard/procurement')
         return { success: true, grId: result.id, grNo }
@@ -852,7 +866,6 @@ export async function confirmGoodsReceipt(
                         data: {
                             status: 'AVAILABLE',
                             qtyAvailable: line.qtyReceived,
-                            receivedDate: new Date(),
                         },
                     })
                 }
@@ -898,10 +911,66 @@ export async function confirmGoodsReceipt(
         generateQRCodesForGR(grId).catch(() => { })
 
         revalidateCache('wms')
+        revalidateCache('transfers')
+        revalidatePath('/dashboard/transfers')
         revalidatePath('/dashboard/warehouse')
         revalidatePath('/dashboard/procurement')
         revalidatePath('/dashboard/finance')
         revalidatePath('/dashboard/qr-codes')
+        return { success: true }
+    } catch (err: any) {
+        return { success: false, error: err.message }
+    }
+}
+
+// ── Update Goods Receipt Date ─────────────────────
+export async function updateGoodsReceiptDate(
+    grId: string,
+    receivedDate: string,
+): Promise<{ success: boolean; error?: string }> {
+    try {
+        const user = await requireAuth()
+        if (!receivedDate) return { success: false, error: 'Vui lòng chọn ngày nhập kho hợp lệ' }
+        const targetDate = parseDateWithCurrentTime(receivedDate)
+
+        const gr = await prisma.goodsReceipt.findUnique({
+            where: { id: grId },
+            include: { lines: { select: { lotId: true } } },
+        })
+        if (!gr) return { success: false, error: 'Phiếu nhập kho không tồn tại' }
+        if (gr.status === 'CANCELLED') {
+            return { success: false, error: 'Không thể chỉnh ngày của phiếu đã hủy' }
+        }
+
+        const lotIds = gr.lines.map(l => l.lotId).filter((id): id is string => Boolean(id))
+
+        await prisma.$transaction(async (tx) => {
+            await tx.goodsReceipt.update({
+                where: { id: grId },
+                data: {
+                    createdAt: targetDate,
+                    ...(gr.status === 'CONFIRMED' ? { confirmedAt: targetDate } : {}),
+                },
+            })
+
+            if (lotIds.length > 0) {
+                await tx.stockLot.updateMany({
+                    where: { id: { in: lotIds } },
+                    data: { receivedDate: targetDate },
+                })
+            }
+        })
+
+        logAudit({
+            userId: user.id,
+            action: 'UPDATE',
+            entityType: 'GoodsReceipt',
+            entityId: grId,
+            description: `Cập nhật ngày nhập kho ${gr.grNo} thành ${receivedDate}`,
+        })
+
+        revalidateCache('wms')
+        revalidatePath('/dashboard/warehouse')
         return { success: true }
     } catch (err: any) {
         return { success: false, error: err.message }
@@ -2804,12 +2873,7 @@ export async function getGRDetail(grId: string) {
         createdAt: gr.createdAt,
         lines: gr.lines.map(l => {
             const poLine = gr.po?.lines?.find(pol => pol.productId === l.productId)
-            let u = 6
-            if (poLine?.uom === 'CASE_12') u = 12
-            else if (poLine?.uom === 'CASE_6') u = 6
-            else if (poLine?.uom === 'CASE_3') u = 3
-            else if (poLine?.uom === 'CASE_1' || poLine?.uom === 'BOTTLE') u = 1
-            else if (l.product.unitsPerCase) u = l.product.unitsPerCase
+            const u = resolveUnitsPerCase(poLine?.uom, l.product.unitsPerCase)
 
             const qtyExp = Number(l.qtyExpected)
             const qtyRec = Number(l.qtyReceived)

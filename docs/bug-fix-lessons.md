@@ -4746,3 +4746,30 @@ Qua đợt kiểm tra chuyên sâu toàn bộ 38 routes và tất cả component
 
 ### Bài học
 > **RULE 165: Tuyệt đối không dùng `: any[]` cho payload `prisma.<model>.create({ data: { lines: { create: ... } } })` — luôn dùng kiểu tường minh để TypeScript bắt ngay field sai schema. Mọi xuất bán từ Kho Ký Gửi phải đi qua cặp `SalesOrder (STANDARD)` + `DeliveryOrder` + `generateDeliveryOrderCOGSJournal()` để đồng bộ giá vốn 632/156 và xuất hóa đơn VNPT chuẩn.**
+
+
+---
+
+## BUG-166: Lỗi Nhập Kho Sai Vị Trí Chéo Kho, Thiếu Chỉnh Ngày Nhập Kho & Sai Quy Cách Thùng Khi PO Dùng Đơn Vị BOTTLE
+
+**Ngày:** 2026-12-08
+**Severity:** High — Tồn kho sau GR bị ghi vào kho khác (khiến điều chuyển báo 0 chai), không chỉnh được ngày nhập kho và hiển thị số thùng bằng số chai
+
+### Triệu chứng
+- Phiếu nhập `GR-2612-0001` (header ghi `WH-TA-TT` Kho Thường Tín) nhưng 10 `StockLot` lại gắn `locationId = CSG-DEFAULT` thuộc `WH-CSG-HR10038-01`, làm màn hình Lập Phiếu Chuyển Kho từ `WH-TA-TT` hiện `0 chai`.
+- Không chọn/chỉnh được ngày nhập kho khi tạo hoặc xem chi tiết phiếu nhập kho.
+- Khi PO có `uom = 'BOTTLE'`, quy cách 1 thùng bị tính thành `1` chai/thùng khiến số thùng bằng đúng số chai.
+
+### Nguyên nhân gốc
+1. `CreateGRDrawer` (`GoodsReceiptTab.tsx`) dùng `locationId: l.locationId || locs[0].id` khi đổi `warehouseId`, không reset `locationId` cũ nếu không thuộc kho mới; `createGoodsReceipt()` cũng thiếu validate `location.warehouseId === warehouseId` và thiếu `revalidateCache('transfers')`.
+2. `createGoodsReceipt()` hardcode `now` cho `confirmedAt` / `receivedDate`, chưa có input ngày nhập và chưa có action `updateGoodsReceiptDate()`.
+3. `getPOsForReceiving()`, `getGoodsReceipts()`, `getGRDetail()` gộp chung `CASE_1 || BOTTLE` thành `u = 1` thay vì lấy `product.unitsPerCase` khi `uom === 'BOTTLE'`.
+
+### Cách fix
+1. Reset `locationId` trong `CreateGRDrawer` nếu không thuộc danh sách vị trí của `warehouseId` mới; thêm kiểm tra `location.warehouseId === warehouseId` trong `createGoodsReceipt()` và gọi `revalidateCache('transfers')` khi `autoConfirm` hoặc `confirmGoodsReceipt()`.
+2. Thêm trường `receivedDate` vào `GoodsReceiptCreateSchema`, `CreateGRDrawer`, `createGoodsReceipt()`, và thêm `updateGoodsReceiptDate()` + nút sửa ngày trong Drawer chi tiết GR (`GoodsReceiptTab.tsx`).
+3. Tách helper `resolveUnitsPerCase(uom, productUnitsPerCase)` trong `warehouse/actions.ts` để `BOTTLE` lấy theo `product.unitsPerCase || 6`, chỉ `CASE_1` mới trả về `1`.
+4. Chuyển 10 `StockLot` của `GR-2612-0001` về `LOC-TT-PALLET-1` (`WH-TA-TT`).
+
+### Bài học
+> **RULE 166: Mọi form có cascade `warehouseId -> locationId` phải reset `locationId` nếu không nằm trong danh sách vị trí của kho mới và phải validate `location.warehouseId === warehouseId` ở Server Action; chỉ `CASE_1` mới quy đổi `1 chai/thùng`, còn `BOTTLE` phải giữ nguyên `product.unitsPerCase`.**

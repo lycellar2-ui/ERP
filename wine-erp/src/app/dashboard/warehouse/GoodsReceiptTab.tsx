@@ -5,13 +5,13 @@ import {
     Search, Plus, PackagePlus, CheckCircle2, Clock,
     FileText, ChevronDown, X, Trash2, Loader2, Save, AlertCircle,
     Package, RefreshCw, Printer, Calendar, ArrowUpDown, ChevronRight,
-    Download, ChevronUp, MapPin, Eye, Building2, Layers, ShieldCheck, CheckSquare, Sparkles, Box
+    Download, ChevronUp, MapPin, Eye, Building2, Layers, ShieldCheck, CheckSquare, Sparkles, Box, Pencil
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
     type GoodsReceiptRow,
     getGoodsReceipts, getPOsForReceiving, createGoodsReceipt, confirmGoodsReceipt, cancelGoodsReceipt,
-    getGRDetail, getLocations, exportGoodsReceiptsExcel,
+    getGRDetail, getLocations, exportGoodsReceiptsExcel, updateGoodsReceiptDate,
 } from './actions'
 import { formatVND, formatDate, formatDateTime } from '@/lib/utils'
 import { useConfirmDialog } from '@/components/ui'
@@ -233,6 +233,9 @@ export function GoodsReceiptTab({ warehouses }: {
     const [createOpen, setCreateOpen] = useState(false)
     const [detailData, setDetailData] = useState<GRDetail>(null)
     const [detailLoading, setDetailLoading] = useState(false)
+    const [editingDate, setEditingDate] = useState(false)
+    const [newReceiptDate, setNewReceiptDate] = useState('')
+    const [savingDate, setSavingDate] = useState(false)
 
     // Filters state
     const [statusFilter, setStatusFilter] = useState('')
@@ -261,13 +264,34 @@ export function GoodsReceiptTab({ warehouses }: {
 
     const openDetail = async (id: string) => {
         setDetailLoading(true)
+        setEditingDate(false)
         try {
             const data = await getGRDetail(id)
             setDetailData(data)
+            if (data) {
+                const rawDate = data.confirmedAt || data.createdAt
+                setNewReceiptDate(rawDate ? new Date(rawDate).toISOString().slice(0, 10) : '')
+            }
         } catch (err: any) {
             toast.error(`Lỗi tải chi tiết: ${err.message}`)
         } finally {
             setDetailLoading(false)
+        }
+    }
+
+    const handleSaveReceiptDate = async () => {
+        if (!detailData || !newReceiptDate) return
+        setSavingDate(true)
+        try {
+            const res = await updateGoodsReceiptDate(detailData.id, newReceiptDate)
+            if (!res.success) throw new Error(res.error || 'Lỗi cập nhật ngày nhập kho')
+            toast.success('Đã cập nhật ngày nhập kho thành công!')
+            setEditingDate(false)
+            await Promise.all([openDetail(detailData.id), reload()])
+        } catch (err: any) {
+            toast.error(`Lỗi: ${err.message}`)
+        } finally {
+            setSavingDate(false)
         }
     }
 
@@ -1004,10 +1028,54 @@ export function GoodsReceiptTab({ warehouses }: {
                                         <p className="text-xs font-bold mt-1 truncate" style={{ color: '#0F172A' }}>{detailData.confirmedBy ?? 'Chưa xác nhận'}</p>
                                     </div>
                                     <div className="p-3 rounded-lg border" style={{ background: '#FFFFFF', borderColor: '#E2E8F0' }}>
-                                        <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: '#64748B' }}>Ngày Xác Nhận</p>
-                                        <p className="text-xs font-bold mt-1 font-mono" style={{ color: '#0F172A' }}>
-                                            {detailData.confirmedAt ? formatDate(detailData.confirmedAt) : '—'}
-                                        </p>
+                                        <div className="flex items-center justify-between gap-1">
+                                            <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: '#64748B' }}>Ngày Nhập Kho</p>
+                                            {detailData.status !== 'CANCELLED' && !editingDate && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const rawDate = detailData.confirmedAt || detailData.createdAt
+                                                        setNewReceiptDate(rawDate ? new Date(rawDate).toISOString().slice(0, 10) : '')
+                                                        setEditingDate(true)
+                                                    }}
+                                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-cyan-700 hover:text-cyan-900 cursor-pointer"
+                                                >
+                                                    <Pencil size={10} /> Sửa
+                                                </button>
+                                            )}
+                                        </div>
+                                        {editingDate ? (
+                                            <div className="mt-1.5 space-y-1.5">
+                                                <input
+                                                    type="date"
+                                                    value={newReceiptDate}
+                                                    onChange={e => setNewReceiptDate(e.target.value)}
+                                                    className="w-full px-2 py-1 text-xs font-mono rounded border border-slate-300 outline-none focus:border-cyan-600"
+                                                />
+                                                <div className="flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        disabled={savingDate || !newReceiptDate}
+                                                        onClick={handleSaveReceiptDate}
+                                                        className="px-2 py-0.5 text-[10px] font-bold rounded bg-cyan-700 text-white hover:bg-cyan-800 disabled:opacity-50 cursor-pointer"
+                                                    >
+                                                        {savingDate ? 'Đang lưu...' : 'Lưu'}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={savingDate}
+                                                        onClick={() => setEditingDate(false)}
+                                                        className="px-2 py-0.5 text-[10px] font-bold rounded border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                                                    >
+                                                        Hủy
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <p className="text-xs font-bold mt-1 font-mono" style={{ color: '#0F172A' }}>
+                                                {detailData.confirmedAt ? formatDate(detailData.confirmedAt) : formatDate(detailData.createdAt)}
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
 
@@ -1210,6 +1278,7 @@ function CreateGRDrawer({ warehouses, onClose, onCreated }: {
     const [selectedPO, setSelectedPO] = useState<POOption | null>(null)
     const [poSearch, setPoSearch] = useState('')
     const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id || '')
+    const [receivedDate, setReceivedDate] = useState(() => new Date().toISOString().slice(0, 10))
     const [locations, setLocations] = useState<{ id: string; locationCode: string; zone: string; rack?: string | null; bin?: string | null }[]>([])
     const [loadingLocations, setLoadingLocations] = useState(false)
     const [lines, setLines] = useState<{
@@ -1238,13 +1307,12 @@ function CreateGRDrawer({ warehouses, onClose, onCreated }: {
         setLoadingLocations(true)
         getLocations(warehouseId).then(locs => {
             setLocations(locs)
-            if (locs.length > 0) {
-                // Auto-fill first location for lines if not set
-                setLines(prev => prev.map(l => ({
-                    ...l,
-                    locationId: l.locationId || locs[0].id
-                })))
-            }
+            const validIds = new Set(locs.map(loc => loc.id))
+            const fallbackId = locs[0]?.id || ''
+            setLines(prev => prev.map(l => ({
+                ...l,
+                locationId: l.locationId && validIds.has(l.locationId) ? l.locationId : fallbackId,
+            })))
         }).catch(err => {
             console.error('Lỗi khi lấy vị trí kho:', err)
         }).finally(() => {
@@ -1289,6 +1357,7 @@ function CreateGRDrawer({ warehouses, onClose, onCreated }: {
                     poId: selectedPO.id,
                     warehouseId,
                     autoConfirm,
+                    receivedDate,
                     lines: validLines.map(l => ({
                         poLineId: l.poLineId,
                         productId: l.productId,
@@ -1342,7 +1411,7 @@ function CreateGRDrawer({ warehouses, onClose, onCreated }: {
 
                 {/* Body */}
                 <div className="p-4 sm:p-5 space-y-4 flex-1 overflow-y-auto pb-28 sm:pb-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                         {/* PO Selector */}
                         <div>
                             <label className="block text-xs font-bold mb-1.5" style={{ color: '#0F172A' }}>
@@ -1377,6 +1446,20 @@ function CreateGRDrawer({ warehouses, onClose, onCreated }: {
                                     <option key={w.id} value={w.id}>{w.code} — {w.name}</option>
                                 ))}
                             </select>
+                        </div>
+
+                        {/* Receipt Date */}
+                        <div>
+                            <label className="block text-xs font-bold mb-1.5" style={{ color: '#0F172A' }}>
+                                Ngày Nhập Kho *
+                            </label>
+                            <input
+                                type="date"
+                                value={receivedDate}
+                                onChange={e => setReceivedDate(e.target.value)}
+                                className={inputCls}
+                                style={darkInputStyle}
+                            />
                         </div>
                     </div>
 
