@@ -20,6 +20,11 @@ import {
 import { formatDate, formatVND } from '@/lib/utils'
 import { useAppLocale } from '@/lib/i18n'
 import { getTransfersDict } from './i18n'
+import {
+    buildTransferVoucherPrintHtml,
+    buildTransferPickListPrintHtml,
+    printIsolatedHtml,
+} from './transfer-print-template'
 
 interface TransferDetailDrawerProps {
     transferId: string | null
@@ -1008,7 +1013,32 @@ export function TransferDetailDrawer({ transferId, onClose, onRefresh, currentUs
                             </div>
                             <div className="flex items-center gap-3">
                                 <button
-                                    onClick={() => window.print()}
+                                    onClick={() => {
+                                        if (printDocType === 'VOUCHER') {
+                                            printIsolatedHtml(buildTransferVoucherPrintHtml(detail))
+                                        } else {
+                                            const pickRows = pickingLocations.flatMap(p =>
+                                                p.pickingLocations.length > 0
+                                                    ? p.pickingLocations.map(loc => ({
+                                                        skuCode: p.skuCode,
+                                                        productName: p.productName,
+                                                        locationCode: loc.locationCode,
+                                                        lotNo: loc.lotNo,
+                                                        vintage: loc.vintage ?? p.vintageRequested,
+                                                        qtyToPick: loc.qtyToPick,
+                                                    }))
+                                                    : [{
+                                                        skuCode: p.skuCode,
+                                                        productName: p.productName,
+                                                        locationCode: (detail.status === 'RECEIVED' || detail.status === 'IN_TRANSIT') ? 'Đã xuất kho' : 'Chưa xếp kệ',
+                                                        lotNo: '—',
+                                                        vintage: p.vintageRequested,
+                                                        qtyToPick: p.qtyRequested,
+                                                    }]
+                                            )
+                                            printIsolatedHtml(buildTransferPickListPrintHtml(detail, pickRows))
+                                        }
+                                    }}
                                     className="flex items-center gap-1.5 px-4 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded transition-colors shadow cursor-pointer"
                                 >
                                     <Printer size={14} /> In / Xuất PDF

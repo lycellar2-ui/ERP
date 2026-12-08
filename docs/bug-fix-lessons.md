@@ -4773,3 +4773,25 @@ Qua đợt kiểm tra chuyên sâu toàn bộ 38 routes và tất cả component
 
 ### Bài học
 > **RULE 166: Mọi form có cascade `warehouseId -> locationId` phải reset `locationId` nếu không nằm trong danh sách vị trí của kho mới và phải validate `location.warehouseId === warehouseId` ở Server Action; chỉ `CASE_1` mới quy đổi `1 chai/thùng`, còn `BOTTLE` phải giữ nguyên `product.unitsPerCase`.**
+
+
+---
+
+## BUG-167: In Phiếu Chuyển Kho Nội Bộ Bị In Toàn Bộ Giao Diện Danh Sách Web Thay Vì Mẫu A4
+
+**Ngày:** 2026-12-08
+**Severity:** High — Khi bấm In / Xuất PDF tại `TransferDetailDrawer`, bản in hiển thị toàn bộ danh sách `TransfersClient` + KPI cards thay vì chỉ in Phiếu Chuyển Kho A4 hoặc Pick List
+
+### Triệu chứng
+- Người dùng mở chi tiết phiếu chuyển kho, bấm **In Phiếu A4** → **In / Xuất PDF**, trình duyệt in ra giao diện trang web danh sách "Điều Chuyển Kho Nội Bộ & Bổ Sung Tồn - 12 phiếu" cùng các thẻ KPI.
+
+### Nguyên nhân gốc
+1. `TransferDetailDrawer.tsx` gọi `window.print()` trực tiếp khi modal đang nằm lồng bên trong `TransfersClient.tsx` và `DashboardShell`.
+2. `TransfersClient.tsx` và phần thân `TransferDetailDrawer.tsx` không gắn `print:hidden`, nên khi `window.print()` chạy, toàn bộ trang danh sách và overlay vẫn được render vào bản in.
+
+### Cách fix
+1. Tạo `wine-erp/src/app/dashboard/transfers/transfer-print-template.ts` theo chuẩn **Isolated Hidden `<iframe>` A4 Print Engine** (`buildTransferVoucherPrintHtml`, `buildTransferPickListPrintHtml`, `printIsolatedHtml` với `@page { size: A4 portrait; margin: 14mm 14mm 16mm 14mm; }` và `escapeHtml`).
+2. Cập nhật `TransferDetailDrawer.tsx`: thay `window.print()` bằng `printIsolatedHtml(...)` để chỉ in đúng mẫu Phiếu Chuyển Kho A4 hoặc Danh Sách Nhặt Hàng (Pick List) đang mở, hoàn toàn độc lập với DOM/CSS của `DashboardShell` và `TransfersClient`.
+
+### Bài học
+> **RULE 167: Không gọi `window.print()` trực tiếp cho modal in lồng trong trang danh sách; luôn dùng Isolated Hidden `<iframe>` (`printIsolatedHtml`) để bản in A4 không bao giờ dính giao diện trang web xung quanh.**
