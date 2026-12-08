@@ -60,6 +60,7 @@ beforeEach(() => {
         return Promise.all(cb)
     })
     mockPrisma.warehouse.findUnique.mockResolvedValue({ id: 'wh-1', code: 'WH-TA', name: 'Kho TA' })
+    mockPrisma.location.findMany.mockResolvedValue([{ id: 'loc-1' }])
     mockPrisma.goodsReceipt.findFirst.mockResolvedValue(null)
     mockPrisma.deliveryOrder.findFirst.mockResolvedValue(null)
     mockTx.deliveryOrder.findFirst.mockResolvedValue(null)
@@ -154,6 +155,23 @@ describe('WMS-01: createGoodsReceipt', () => {
 // ═══════════════════════════════════════════════════
 // WMS-01b: Confirm GR → PO status update + Journal DR 156 / CR 331
 // ═══════════════════════════════════════════════════
+
+describe('WMS-01a: createGoodsReceipt location validation', () => {
+    it('should reject if locationId does not belong to selected warehouseId', async () => {
+        mockPrisma.purchaseOrder.findUnique.mockResolvedValue({
+            id: 'po-1', status: 'APPROVED',
+            lines: [{ productId: 'p-1', qtyOrdered: 100 }],
+        })
+        mockPrisma.location.findMany.mockResolvedValue([])
+
+        const result = await createGoodsReceipt({
+            poId: 'po-1', warehouseId: 'wh-1',
+            lines: [{ productId: 'p-1', qtyReceived: 10, locationId: 'loc-other-wh' }],
+        })
+        expect(result.success).toBe(false)
+        expect(result.error).toContain('Vị trí lưu kho không thuộc kho tiếp nhận')
+    })
+})
 
 describe('WMS-01b: confirmGoodsReceipt', () => {
     it('should update PO to RECEIVED when all qty is received', async () => {

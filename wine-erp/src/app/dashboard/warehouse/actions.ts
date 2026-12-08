@@ -663,16 +663,6 @@ export async function createGoodsReceipt(input: {
         const validated = parseOrThrow(GoodsReceiptCreateSchema, input)
         const { poId, warehouseId, shipmentId, autoConfirm, receivedDate, lines } = validated
 
-        // Validate all selected locations belong to the selected warehouse
-        const locationIds = Array.from(new Set(lines.map(l => l.locationId)))
-        const validLocations = await prisma.location.findMany({
-            where: { id: { in: locationIds }, warehouseId },
-            select: { id: true },
-        })
-        if (validLocations.length !== locationIds.length) {
-            return { success: false, error: 'Vị trí lưu kho không thuộc kho tiếp nhận đã chọn. Vui lòng chọn lại vị trí kho!' }
-        }
-
         // Get PO to validate
         const po = await prisma.purchaseOrder.findUnique({
             where: { id: poId },
@@ -681,6 +671,16 @@ export async function createGoodsReceipt(input: {
         if (!po) return { success: false, error: 'PO không tồn tại' }
         if (!['APPROVED', 'IN_TRANSIT', 'PARTIALLY_RECEIVED'].includes(po.status)) {
             return { success: false, error: `PO status ${po.status} không cho phép nhập kho` }
+        }
+
+        // Validate all selected locations belong to the selected warehouse
+        const locationIds = Array.from(new Set(lines.map(l => l.locationId)))
+        const validLocations = await prisma.location.findMany({
+            where: { id: { in: locationIds }, warehouseId },
+            select: { id: true },
+        })
+        if (validLocations.length !== locationIds.length) {
+            return { success: false, error: 'Vị trí lưu kho không thuộc kho tiếp nhận đã chọn. Vui lòng chọn lại vị trí kho!' }
         }
 
         const user = await getCurrentUser()
