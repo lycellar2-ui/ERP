@@ -296,19 +296,32 @@ export function buildTransferPickListPrintHtml(detail: TransferOrderDetail, pick
 }
 
 export function printIsolatedHtml(html: string) {
+    if (typeof document === 'undefined') return
+
     const iframe = document.createElement('iframe')
+    iframe.setAttribute('aria-hidden', 'true')
     iframe.style.position = 'fixed'
-    iframe.style.right = '0'
-    iframe.style.bottom = '0'
-    iframe.style.width = '0'
-    iframe.style.height = '0'
+    iframe.style.left = '-10000px'
+    iframe.style.top = '0'
+    iframe.style.width = '794px'
+    iframe.style.height = '1123px'
     iframe.style.border = '0'
-    iframe.style.visibility = 'hidden'
+    iframe.style.opacity = '1'
+    iframe.style.visibility = 'visible'
+    iframe.style.pointerEvents = 'none'
     document.body.appendChild(iframe)
 
-    const doc = iframe.contentWindow?.document
-    if (!doc || !iframe.contentWindow) {
+    let cleaned = false
+    const cleanup = () => {
+        if (cleaned) return
+        cleaned = true
         iframe.remove()
+    }
+
+    const doc = iframe.contentDocument || iframe.contentWindow?.document
+    const frameWindow = iframe.contentWindow
+    if (!doc || !frameWindow) {
+        cleanup()
         window.print()
         return
     }
@@ -317,15 +330,10 @@ export function printIsolatedHtml(html: string) {
     doc.write(html)
     doc.close()
 
-    const cleanup = () => {
-        setTimeout(() => {
-            iframe.remove()
-        }, 500)
-    }
-
-    iframe.contentWindow.onafterprint = cleanup
+    frameWindow.onafterprint = cleanup
+    setTimeout(cleanup, 60_000)
     setTimeout(() => {
-        iframe.contentWindow?.focus()
-        iframe.contentWindow?.print()
+        frameWindow.focus()
+        frameWindow.print()
     }, 150)
 }
