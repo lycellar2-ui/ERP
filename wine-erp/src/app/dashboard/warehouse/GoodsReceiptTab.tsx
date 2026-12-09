@@ -225,8 +225,9 @@ function FilterTabs({ active, counts, onChange }: { active: string; counts: Reco
 // ═══════════════════════════════════════════════════
 // MAIN GOODS RECEIPT COMPONENT
 // ═══════════════════════════════════════════════════
-export function GoodsReceiptTab({ warehouses }: {
+export function GoodsReceiptTab({ warehouses, canManageGR = true }: {
     warehouses: { id: string; code: string; name: string }[]
+    canManageGR?: boolean
 }) {
     const [rows, setRows] = useState<GoodsReceiptRow[]>([])
     const [loading, setLoading] = useState(true)
@@ -526,14 +527,16 @@ export function GoodsReceiptTab({ warehouses }: {
                         <span>Xuất Excel</span>
                     </button>
 
-                    <button
-                        onClick={() => setCreateOpen(true)}
-                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-bold text-xs transition-all shadow-sm cursor-pointer hover:opacity-90 active:scale-95"
-                        style={{ background: '#15803D', color: '#FFFFFF' }}
-                    >
-                        <Plus size={15} />
-                        <span>Tạo Phiếu GR</span>
-                    </button>
+                    {canManageGR && (
+                        <button
+                            onClick={() => setCreateOpen(true)}
+                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-bold text-xs transition-all shadow-sm cursor-pointer hover:opacity-90 active:scale-95"
+                            style={{ background: '#15803D', color: '#FFFFFF' }}
+                        >
+                            <Plus size={15} />
+                            <span>Tạo Phiếu GR</span>
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -825,7 +828,7 @@ export function GoodsReceiptTab({ warehouses }: {
                                                     <Eye size={14} />
                                                 </button>
 
-                                                {gr.status === 'DRAFT' && (
+                                                {canManageGR && gr.status === 'DRAFT' && (
                                                     <>
                                                         <button
                                                             onClick={() => handleConfirm(gr.id, gr.grNo)}
@@ -930,7 +933,7 @@ export function GoodsReceiptTab({ warehouses }: {
                                         >
                                             Chi Tiết
                                         </button>
-                                        {gr.status === 'DRAFT' && (
+                                        {canManageGR && gr.status === 'DRAFT' && (
                                             <button
                                                 onClick={() => handleConfirm(gr.id, gr.grNo)}
                                                 className="px-2.5 py-1 text-xs font-bold rounded-lg"
@@ -979,7 +982,7 @@ export function GoodsReceiptTab({ warehouses }: {
                             </div>
 
                             <div className="flex items-center gap-2">
-                                {detailData && detailData.status === 'DRAFT' && (
+                                {canManageGR && detailData && detailData.status === 'DRAFT' && (
                                     <>
                                         <button
                                             onClick={() => handleConfirm(detailData.id, detailData.grNo)}
@@ -1030,7 +1033,7 @@ export function GoodsReceiptTab({ warehouses }: {
                                     <div className="p-3 rounded-lg border" style={{ background: '#FFFFFF', borderColor: '#E2E8F0' }}>
                                         <div className="flex items-center justify-between gap-1">
                                             <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: '#64748B' }}>Ngày Nhập Kho</p>
-                                            {detailData.status !== 'CANCELLED' && !editingDate && (
+                                            {canManageGR && detailData.status !== 'CANCELLED' && !editingDate && (
                                                 <button
                                                     type="button"
                                                     onClick={() => {
@@ -1275,6 +1278,7 @@ function CreateGRDrawer({ warehouses, onClose, onCreated }: {
     onCreated: () => void
 }) {
     const [pos, setPOs] = useState<POOption[]>([])
+    const [loadingPOs, setLoadingPOs] = useState(true)
     const [selectedPO, setSelectedPO] = useState<POOption | null>(null)
     const [poSearch, setPoSearch] = useState('')
     const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id || '')
@@ -1293,9 +1297,20 @@ function CreateGRDrawer({ warehouses, onClose, onCreated }: {
     const [saving, setSaving] = useState(false)
 
     useEffect(() => {
-        getPOsForReceiving().then(data => {
-            setPOs(data as any)
-        })
+        let active = true
+        setLoadingPOs(true)
+        getPOsForReceiving()
+            .then(data => {
+                if (active) setPOs(data as any)
+            })
+            .catch(err => {
+                console.error('Lỗi khi lấy danh sách PO chờ nhập:', err)
+                if (active) toast.error('Không thể tải danh sách PO chờ nhập kho')
+            })
+            .finally(() => {
+                if (active) setLoadingPOs(false)
+            })
+        return () => { active = false }
     }, [])
 
     // Fetch locations when warehouse changes
@@ -1462,6 +1477,31 @@ function CreateGRDrawer({ warehouses, onClose, onCreated }: {
                             />
                         </div>
                     </div>
+
+                    {!loadingPOs && pos.length === 0 && (
+                        <div className="p-4 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                            style={{ background: 'rgba(180,83,9,0.08)', borderColor: 'rgba(180,83,9,0.3)' }}>
+                            <div className="flex items-start gap-2.5">
+                                <AlertCircle size={18} className="text-[#B45309] flex-shrink-0 mt-0.5" />
+                                <div>
+                                    <p className="text-xs font-bold text-slate-900">
+                                        Chưa có Đơn Mua Hàng (PO) sẵn sàng nhập kho
+                                    </p>
+                                    <p className="text-xs text-slate-600 mt-0.5">
+                                        Hiện không có Đơn Mua Hàng (PO) nào ở trạng thái Đã duyệt / Đang về / Nhận một phần để nhập kho. Vui lòng tạo và chờ duyệt PO trước khi lập phiếu nhập kho.
+                                    </p>
+                                </div>
+                            </div>
+                            <a
+                                href="/dashboard/procurement"
+                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
+                                style={{ background: '#0E7490', color: '#FFFFFF' }}
+                            >
+                                <span>Đi tới Đơn Mua Hàng (PO)</span>
+                                <ChevronRight size={14} />
+                            </a>
+                        </div>
+                    )}
 
                     {selectedPO && lines.length > 0 && (
                         <>

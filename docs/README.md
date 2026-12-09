@@ -245,4 +245,4 @@ docs/
 6. **Schema change** → Cập nhật `architecture/database-schema.md`
 
 ---
-*Last updated: 2026-12-01 | Wine ERP v12.63 - Detailed Proposals (18 Categories/3-Level Approval) & Payment Requests Guides on /hdsd (13 Redacted Screenshots)*
+*Last updated: 2026-12-09 | Wine ERP v12.64 - Kế Toán RBAC (WMS:CREATE/UPDATE, PRC:CREATE/UPDATE), GR Permission Guards & Direct-to-CEO PO Approval Routing*

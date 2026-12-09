@@ -13,8 +13,9 @@ function hasClientPermission(user: SessionUser, module: string, action: string):
     if (roles.some(r => ['CEO', 'ADMIN', 'SYS:ADMIN', 'DIRECTOR', 'BOD', 'Admin', 'TRO_LY', 'Trợ Lý', 'Trợ lý', 'ASSISTANT'].includes(r))) {
         return true
     }
-    if (action === 'READ' && roles.some(r => ['Kế Toán', 'Kế toán', 'KE_TOAN', 'ACCOUNTANT', 'ACCOUNTING', 'CHIEF_ACCOUNTANT', 'KE_TOAN_TRUONG', 'Kế toán trưởng'].includes(r))) {
-        if (['MDM', 'FIN', 'TAX', 'SLS', 'PRC', 'CNT', 'CST', 'RPT', 'STM', 'DSH', 'WMS', 'TRS', 'MGN', 'CSG'].includes(module)) return true
+    if (roles.some(r => ['Kế Toán', 'Kế toán', 'KE_TOAN', 'ACCOUNTANT', 'ACCOUNTING', 'CHIEF_ACCOUNTANT', 'KE_TOAN_TRUONG', 'Kế toán trưởng'].includes(r))) {
+        if (action === 'READ' && ['MDM', 'FIN', 'TAX', 'SLS', 'PRC', 'CNT', 'CST', 'RPT', 'STM', 'DSH', 'WMS', 'TRS', 'MGN', 'CSG'].includes(module)) return true
+        if (['CREATE', 'UPDATE'].includes(action) && ['WMS', 'PRC'].includes(module)) return true
     }
     if (roles.some(r => ['SALES_ADMIN', 'SALE_ADMIN', 'Sales Admin', 'Sale Admin', 'sale admin'].includes(r))) {
         if (action === 'READ' && ['DSH', 'SLS', 'MDM', 'CRM', 'RPT', 'WMS', 'CSG', 'PRO', 'CNT', 'RTN'].includes(module)) return true

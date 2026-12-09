@@ -163,8 +163,9 @@ const ROLE_ALIASES: Record<string, string[]> = {
 export function hasPermission(user: SessionUser, module: string, action: string): boolean {
     if (!user) return false
     if (hasRole(user, 'CEO', 'ADMIN', 'TRO_LY')) return true
-    if (action === 'READ' && hasRole(user, 'Kế Toán', 'KE_TOAN')) {
-        if (['MDM', 'FIN', 'TAX', 'SLS', 'PRC', 'CNT', 'CST', 'RPT', 'STM', 'DSH', 'WMS', 'TRS', 'MGN', 'CSG'].includes(module)) return true
+    if (hasRole(user, 'Kế Toán', 'KE_TOAN')) {
+        if (action === 'READ' && ['MDM', 'FIN', 'TAX', 'SLS', 'PRC', 'CNT', 'CST', 'RPT', 'STM', 'DSH', 'WMS', 'TRS', 'MGN', 'CSG'].includes(module)) return true
+        if (['CREATE', 'UPDATE'].includes(action) && ['WMS', 'PRC'].includes(module)) return true
     }
     if (hasRole(user, 'SALES_ADMIN', 'Sales Admin', 'SALE_ADMIN', 'Sale Admin')) {
         if (action === 'READ' && ['DSH', 'SLS', 'MDM', 'CRM', 'RPT', 'WMS', 'CSG', 'PRO', 'CNT', 'RTN'].includes(module)) return true

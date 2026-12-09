@@ -90,6 +90,11 @@ Mỗi lô hàng nhập về được tạo 1 **Stock Lot** — đơn vị truy x
 5. Confirm GR → Tồn kho tăng lên, Stock Lot được tạo, Landed Cost được lock
 6. GR tự động trigger Finance tạo Journal Entry nợ vào Inventory Asset
 
+**Phân quyền & Bảo vệ thao tác Nhập Kho (Cập nhật 2026-12-09):**
+- Vai trò `Kế Toán` (`KE_TOAN`) được cấp bổ sung quyền `WMS:CREATE` và `WMS:UPDATE` (trong DB `role_permissions`, `prisma/seed-rbac.ts`, `src/lib/session.ts`, `src/components/layout/Sidebar.tsx`) để chủ động lập, xác nhận và hủy phiếu nhập kho nháp cùng với `Thủ Kho`, `Trợ Lý`, `ADMIN`, `CEO`.
+- Các Server Actions nhập kho (`createGoodsReceipt`, `confirmGoodsReceipt`, `updateGoodsReceiptDate`, `cancelGoodsReceipt` trong `actions.ts` và `actions-gr.ts`) bắt buộc kiểm tra `requirePermission('WMS', 'CREATE' | 'UPDATE')` và dùng `canManageGR` trong `page.tsx` → `WarehouseClient.tsx` → `GoodsReceiptTab.tsx` để ẩn/hiện nút thao tác theo quyền.
+- Khi chưa có PO nào ở trạng thái `APPROVED` / `IN_TRANSIT` / `PARTIALLY_RECEIVED`, `CreateGRDrawer` hiển thị thông báo hướng dẫn kèm liên kết chuyển nhanh sang `/dashboard/procurement`.
+
 ---
 
 ## 4. Nghiệp Vụ Xuất Kho (Goods Issue — DO)

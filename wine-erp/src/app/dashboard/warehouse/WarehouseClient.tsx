@@ -964,9 +964,10 @@ interface Props {
     }
     isAdmin: boolean
     canSeeCost?: boolean
+    canManageGR?: boolean
 }
 
-export function WarehouseClient({ initialWarehouses, initialStats, isAdmin, canSeeCost = true }: Props) {
+export function WarehouseClient({ initialWarehouses, initialStats, isAdmin, canSeeCost = true, canManageGR = true }: Props) {
     const { locale, formatCurrency, formatDate: formatDateLocale } = useAppLocale()
     const t = WAREHOUSE_I18N[locale]
     const [warehouses, setWarehouses] = useState<WarehouseRow[]>(initialWarehouses ?? [])
@@ -1854,7 +1855,7 @@ export function WarehouseClient({ initialWarehouses, initialStats, isAdmin, canS
                     {activeTab === 'map' && <WarehouseMapTab warehouses={warehouseList} selectedWarehouseId={selectedWH} isAdmin={isAdmin} />}
 
                     {/* GR Tab */}
-                    {activeTab === 'gr' && <GoodsReceiptTab warehouses={warehouseList} />}
+                    {activeTab === 'gr' && <GoodsReceiptTab warehouses={warehouseList} canManageGR={canManageGR} />}
 
                     {/* DO Tab */}
                     {activeTab === 'do' && <DeliveryOrderTab warehouses={warehouseList} />}

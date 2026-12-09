@@ -69,6 +69,10 @@
   2. Kế Toán Trưởng
   3. Tổng Giám Đốc (CEO)
 - Tự động ghi nhật ký lịch sử phê duyệt (`POApprovalLog`) và gửi thông báo In-app Notification cho các cấp phê duyệt liên quan.
+- **Phân quyền & Luồng duyệt cho Kế Toán (Cập nhật 2026-12-09)**:
+  - Vai trò `Kế Toán` (`KE_TOAN`) được cấp quyền `PRC:CREATE` và `PRC:UPDATE` (cũng có mặt trong `DEFAULT_PO_ROUTING.creatorRoles`).
+  - `createPurchaseOrder`, `updatePurchaseOrder`, `deletePurchaseOrder`, `submitPOForApproval` kiểm tra `requirePermission('PRC', 'CREATE' | 'UPDATE')` và lưu đúng `user.id` của người tạo vào `createdBy`.
+  - Khi `Kế Toán` (không đồng thời giữ vai trò `CEO`/`ADMIN`) gửi duyệt PO (`submitPOForApproval`), hệ thống bỏ qua bước trung gian (`THU_MUA` / `KE_TOAN`) và chuyển thẳng lên bước phê duyệt của `CEO`.
 
 ### 3.5 Quản Lý Tài Chính & Kế Hoạch Dòng Tiền Lô Hàng (Cash Flow & Landed Cost Forecast)
 - **Mô phỏng dòng tiền theo thời điểm (`ProcurementCashFlowModal`)**:

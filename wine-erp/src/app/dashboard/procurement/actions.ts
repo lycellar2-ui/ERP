@@ -432,9 +432,15 @@ async function getPORouteConfig(): Promise<PORouteConfig> {
 
 // ─── Create PO ────────────────────────────────────
 export async function createPurchaseOrder(input: CreatePOInput) {
-    await requireAuth()
-    const data = createPOSchema.parse(input)
-    const userId = await getOrCreateSystemUser()
+    let userId: string
+    let data: CreatePOInput
+    try {
+        const user = await requirePermission('PRC', 'CREATE')
+        userId = user.id
+        data = createPOSchema.parse(input)
+    } catch (err: any) {
+        return { success: false, error: err?.message || 'Không có quyền tạo đơn mua hàng' }
+    }
 
     const supplier = await prisma.supplier.findUnique({
         where: { id: data.supplierId },
@@ -523,9 +529,15 @@ export async function createPurchaseOrder(input: CreatePOInput) {
 
 // ─── Update PO (Draft only) ───────────────────────
 export async function updatePurchaseOrder(id: string, input: CreatePOInput) {
-    await requireAuth()
-    const data = createPOSchema.parse(input)
-    const userId = await getOrCreateSystemUser()
+    let userId: string
+    let data: CreatePOInput
+    try {
+        const user = await requirePermission('PRC', 'UPDATE')
+        userId = user.id
+        data = createPOSchema.parse(input)
+    } catch (err: any) {
+        return { success: false, error: err?.message || 'Không có quyền sửa đơn mua hàng' }
+    }
 
     const po = await prisma.purchaseOrder.findUnique({
         where: { id },
@@ -620,7 +632,11 @@ export async function updatePurchaseOrder(id: string, input: CreatePOInput) {
 
 // ─── Delete PO (Draft only) ───────────────────────
 export async function deletePurchaseOrder(id: string) {
-    await requireAuth()
+    try {
+        await requirePermission('PRC', 'UPDATE')
+    } catch (err: any) {
+        return { success: false, error: err?.message || 'Không có quyền xoá đơn mua hàng' }
+    }
     const po = await prisma.purchaseOrder.findUnique({
         where: { id },
         select: { id: true, poNo: true, status: true }
@@ -651,7 +667,12 @@ export async function revertPOToDraft(id: string) {
 
 // 1. Submit PO for Approval
 export async function submitPOForApproval(id: string) {
-    const user = await requireAuth()
+    let user
+    try {
+        user = await requirePermission('PRC', 'CREATE')
+    } catch (err: any) {
+        return { success: false, error: err?.message || 'Không có quyền gửi duyệt đơn mua hàng' }
+    }
     const po = await prisma.purchaseOrder.findUnique({
         where: { id },
         include: { lines: true, supplier: { select: { name: true } } }
@@ -662,7 +683,12 @@ export async function submitPOForApproval(id: string) {
     }
 
     const routeConfig = await getPORouteConfig()
-    const firstStep = routeConfig.steps[0] ?? { level: 1, role: 'THU_MUA', label: 'Trưởng Phòng Mua Hàng' }
+    const isAccountantSubmitter = hasRole(user, 'KE_TOAN', 'Kế Toán') && !hasRole(user, 'CEO', 'ADMIN')
+    const ceoStep = routeConfig.steps.find(s => ['CEO', 'ADMIN'].includes(s.role)) ?? routeConfig.steps[routeConfig.steps.length - 1]
+    const firstStep = (isAccountantSubmitter && ceoStep)
+        ? ceoStep
+        : (routeConfig.steps[0] ?? { level: 1, role: 'THU_MUA', label: 'Trưởng Phòng Mua Hàng' })
+    const directCeoNote = isAccountantSubmitter && firstStep.level > 1 ? ' (Kế toán tạo đơn — chuyển thẳng CEO duyệt)' : ''
     const totalVND = po.lines.reduce((s, l) => s + Number(l.qtyOrdered) * Number(l.unitPrice) * Number(po.exchangeRate), 0)
 
     // Create or update ApprovalRequest
@@ -718,7 +744,7 @@ export async function submitPOForApproval(id: string) {
             action: 'STATUS_CHANGE',
             entityType: 'PurchaseOrder',
             entityId: id,
-            description: `Gửi phê duyệt đơn mua hàng ${po.poNo} (Cấp 1: ${firstStep.label || firstStep.role})`,
+            description: `Gửi phê duyệt đơn mua hàng ${po.poNo} (Cấp ${firstStep.level}: ${firstStep.label || firstStep.role})${directCeoNote}`,
             newValue: { status: 'PENDING_APPROVAL', step: firstStep.level, role: firstStep.role },
         })
     } catch { /* silent */ }
@@ -727,8 +753,8 @@ export async function submitPOForApproval(id: string) {
     try {
         const { triggerNotificationForRole } = await import('@/lib/notifications')
         await triggerNotificationForRole(firstStep.role, {
-            title: `Đơn mua hàng ${po.poNo} chờ phê duyệt (Cấp 1)`,
-            content: `PO ${po.poNo} từ NCC ${po.supplier.name} (Trị giá ≈ ${formatVND(totalVND)}) đang chờ bạn phê duyệt ở Cấp 1 (${firstStep.label || firstStep.role}).`,
+            title: `Đơn mua hàng ${po.poNo} chờ phê duyệt (Cấp ${firstStep.level})`,
+            content: `PO ${po.poNo} từ NCC ${po.supplier.name} (Trị giá ≈ ${formatVND(totalVND)}) đang chờ bạn phê duyệt ở Cấp ${firstStep.level} (${firstStep.label || firstStep.role})${directCeoNote}.`,
             type: 'info',
             link: `/dashboard/procurement?id=${po.id}`
         })

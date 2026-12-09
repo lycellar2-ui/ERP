@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { logAudit } from '@/lib/audit'
 import { cached, revalidateCache } from '@/lib/cache'
 import { parseOrThrow, GoodsReceiptCreateSchema } from '@/lib/validations'
-import { getCurrentUser, requireAuth } from '@/lib/session'
+import { getCurrentUser, requireAuth, requirePermission } from '@/lib/session'
 import { serialize } from '@/lib/serialize'
 import { parseDateWithCurrentTime } from '@/lib/utils'
 
@@ -660,6 +660,7 @@ export async function createGoodsReceipt(input: {
     lines: GRLineInput[]
 }): Promise<{ success: boolean; grId?: string; grNo?: string; error?: string }> {
     try {
+        const user = await requirePermission('WMS', 'CREATE')
         const validated = parseOrThrow(GoodsReceiptCreateSchema, input)
         const { poId, warehouseId, shipmentId, autoConfirm, receivedDate, lines } = validated
 
@@ -683,12 +684,7 @@ export async function createGoodsReceipt(input: {
             return { success: false, error: 'Vị trí lưu kho không thuộc kho tiếp nhận đã chọn. Vui lòng chọn lại vị trí kho!' }
         }
 
-        const user = await getCurrentUser()
-        let confirmerId = user?.id ?? null
-        if (autoConfirm && !confirmerId) {
-            const admin = await prisma.user.findFirst({ select: { id: true } })
-            confirmerId = admin?.id ?? null
-        }
+        const confirmerId = user.id
 
         // Generate GR number: GR-YYMM-NNNN (atomic — collision-safe)
         const now = new Date()
@@ -826,15 +822,9 @@ export async function confirmGoodsReceipt(
     grId: string,
     _confirmerId?: string,
 ): Promise<{ success: boolean; error?: string }> {
-    // Resolve confirmer from session — ensure valid user ID
-    const user = await getCurrentUser()
-    let confirmerId = user?.id ?? (_confirmerId && _confirmerId !== 'system' ? _confirmerId : null)
-    if (!confirmerId) {
-        const admin = await prisma.user.findFirst({ select: { id: true } })
-        confirmerId = admin?.id ?? null
-    }
-
     try {
+        const user = await requirePermission('WMS', 'UPDATE')
+        const confirmerId = user.id
         let grNo = ''
         await prisma.$transaction(async (tx) => {
             const updateCount = await tx.goodsReceipt.updateMany({
@@ -929,7 +919,7 @@ export async function updateGoodsReceiptDate(
     receivedDate: string,
 ): Promise<{ success: boolean; error?: string }> {
     try {
-        const user = await requireAuth()
+        const user = await requirePermission('WMS', 'UPDATE')
         if (!receivedDate) return { success: false, error: 'Vui lòng chọn ngày nhập kho hợp lệ' }
         const targetDate = parseDateWithCurrentTime(receivedDate)
 
@@ -981,8 +971,8 @@ export async function updateGoodsReceiptDate(
 export async function cancelGoodsReceipt(
     grId: string
 ): Promise<{ success: boolean; error?: string }> {
-    const user = await getCurrentUser()
     try {
+        const user = await requirePermission('WMS', 'UPDATE')
         let grNo = ''
         await prisma.$transaction(async (tx) => {
             const gr = await tx.goodsReceipt.findUnique({

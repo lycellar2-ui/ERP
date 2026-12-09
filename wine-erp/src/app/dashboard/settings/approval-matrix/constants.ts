@@ -37,7 +37,7 @@ export interface ApprovalMatrixData {
 }
 
 export const DEFAULT_PO_ROUTING: PORouteConfig = {
-    creatorRoles: ['THU_MUA', 'ADMIN'],
+    creatorRoles: ['THU_MUA', 'KE_TOAN', 'ADMIN'],
     steps: [
         { level: 1, role: 'THU_MUA', label: 'Trưởng Phòng Mua Hàng' },
         { level: 2, role: 'KE_TOAN', label: 'Kế Toán Trưởng / GĐ Tài Chính' },

@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { logAudit } from '@/lib/audit'
 import { revalidateCache } from '@/lib/cache'
 import { parseOrThrow, GoodsReceiptCreateSchema } from '@/lib/validations'
-import { getCurrentUser } from '@/lib/session'
+import { requirePermission } from '@/lib/session'
 
 // ═══════════════════════════════════════════════════
 // GOODS RECEIPT — Nhập kho từ PO
@@ -102,8 +102,7 @@ export async function createGoodsReceipt(input: {
     lines: GRLineInput[]
 }): Promise<{ success: boolean; grId?: string; grNo?: string; error?: string }> {
     try {
-        const { requireAuth } = await import('@/lib/session')
-        await requireAuth()
+        await requirePermission('WMS', 'CREATE')
         const validated = parseOrThrow(GoodsReceiptCreateSchema, input)
         const { poId, warehouseId, shipmentId, lines } = validated
 
@@ -205,9 +204,9 @@ export async function confirmGoodsReceipt(
     grId: string,
     _confirmerId?: string,
 ): Promise<{ success: boolean; error?: string }> {
-    const user = await getCurrentUser()
-    const confirmerId = user?.id ?? _confirmerId ?? 'system'
     try {
+        const user = await requirePermission('WMS', 'UPDATE')
+        const confirmerId = user.id
         let grNo = ''
         await prisma.$transaction(async (tx) => {
             const existingGR = await tx.goodsReceipt.findUnique({
